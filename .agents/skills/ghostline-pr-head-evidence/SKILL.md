@@ -13,7 +13,7 @@ This skill runs a read-only check and reports PASS, FAIL or INCOMPLETE. It never
 
 - **Required:** the PR number. Use the PR the user named, or the one you just pushed. Never guess.
 - **Optional:** `OWNER/REPO`, default `felixgeelhaar/ghostline`.
-- **Context:** a checkout of this repository, and `gh` (already authenticated) plus `jq` on `PATH`.
+- **Context:** a checkout of this repository, and `gh` (already authenticated) plus `jq` on `PATH`. `curl` too when `GHOSTLINE_URL` is set.
 
 Stop and ask the user if no PR number is given, or if more than one PR could be meant.
 
@@ -27,6 +27,14 @@ Stop and ask the user if no PR number is given, or if more than one PR could be 
 
    If the user named a repository, pass it as the second argument (`… head-evidence.sh PR_NUMBER OWNER/REPO`) and check that the `pr:` line names it. Without it the script checks `felixgeelhaar/ghostline`.
 
+   **When Ghostline is running** (for example `go run ./backend` on port 8080), prefer its readiness API, which applies the same rules in Go:
+
+   ```sh
+   GHOSTLINE_URL=http://localhost:8080 bash .agents/skills/ghostline-pr-head-evidence/scripts/head-evidence.sh PR_NUMBER
+   ```
+
+   The script then calls `GET /api/readiness?repo=OWNER/REPO&pr=N` and prints a `source: Ghostline readiness API …` line, one `reason` line per requirement with its GitHub source, the finding counts, and the verdict. If that Ghostline isn't reachable, or needs a GitHub sign-in (a deployment with sign-in required), the script prints a `note:` line and runs the `gh` checks instead, so the offline path always works. Ghostline evaluates the checks branch protection requires on the repository's default branch. Gate ③ also needs the PR to target `main` and the four gate checks (`Go checks`, `Frontend checks`, `Security (nox)`, `warden/gate`) whatever branch protection says, so the script reports INCOMPLETE when the response's `baseRef` is not `main` or a gate check has no reason in it. A merged or closed PR, which Ghostline calls `not-applicable`, is reported as INCOMPLETE, as the `gh` checks do.
+
    Keep the complete output; it is the evidence. Don't summarise it from memory.
 2. Read the exit status and the `verdict:` line:
    - `0` PASS: the Qodo review names the head and has no High or Medium findings, every required check passed (or was skipped) on the head, and the branch is up to date. A check that passed on one rerun after a run that never started (`startup_failure`) still passes; the script says so on its `check` line.
@@ -34,7 +42,7 @@ Stop and ask the user if no PR number is given, or if more than one PR could be 
    - `2` INCOMPLETE: something is missing. For example, no review names the head, a required check is missing or still running, the branch is behind `main`, the PR is a draft or closed, the finding counts can't be read, a check's latest run never started (one rerun is allowed), a check needed more than one rerun after runs that never started, or a run of a check ended `cancelled`, `timed_out`, `stale` or without a conclusion. GitHub doesn't show whether the runner or a hang in the code caused those, so the engineer decides.
 
    `testdata/check-run-cases.json` holds the rule for how one required check's runs on the head decide its outcome: failures, reruns, runs still going, and runs with no result. `test-head-evidence.sh` and the Go domain tests both run it, so change that rule there first; a change to only one side fails a test. It does not cover which runs count for a requirement (name and app), a check missing on the head, or the commit-status fallback; those stay in each side's own tests.
-   - `3` error: bad input, a missing tool, a failed `gh api` call, or an unreadable response. The `error:` line names the cause.
+   - `3` error: bad input, a missing tool, a failed `gh api` call, an unreadable response, or a Ghostline answer other than a verdict or a sign-in request (for example a 409 because the head moved during the check, or a response for another PR or schema version). The `error:` line names the cause.
    - Any other status, or output with no `verdict:` line, is also an error: the script didn't finish. Never read a verdict into partial output.
 
    On an error, stop and report the exact output. Don't retry with different credentials, and don't edit the script during the check.
