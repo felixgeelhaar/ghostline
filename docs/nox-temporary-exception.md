@@ -48,6 +48,12 @@ The review date of 2026-11-20 passed with the exit criteria unmet: `node:22-book
 
 The six earlier Node OpenSSL entries carry the renewal in their baseline reasons. In the production `Dockerfile`, Node runs only in the `frontend-build` stage and the runtime image is `FROM scratch`; `frontend/Dockerfile` is the local Compose development image. Reachability is undetermined. The same day the maintainer also renewed the picomatch entry from 2026-11-17 (GHSA-fc5q-39xc-vjpf) through 2026-12-01, because npm still lists 4.0.7 as the newest release; its boundary is unchanged.
 
+## Amendment: 2026-11-28, base images (issue #99)
+
+- **Node:** the Node stages moved from `node:26.13.1-bookworm-slim` to the current `node:26.13.1-trixie-slim` digest. Trixie ships PAM 1.7.0, so DEBIAN-CVE-2025-6020 (high, #159) and the bookworm PAM and libzstd advisories (#161, #162, #170) are gone from the tracked scan, and the PAM baseline entry and the in-build PAM upgrade were removed. Trixie's libzstd and shadow advisories (DSA-6657-1, DSA-6661-1; medium) are fixed in trixie-security, and both Node stages install `+deb13u1` and fail the build without it. Nox still reports them against the base digest. Node's bundled OpenSSL is still 3.5.9, so the Node OpenSSL exception above is unchanged.
+- **Go:** both Go stages pin `golang:1.27.4-alpine3.24` at its current digest. That digest still ships OpenSSL 3.5.9-r0 and zlib 1.3.2-r1, so both stages install `libssl3`/`libcrypto3` >= 3.5.9-r1 and `zlib` >= 1.4-r0 and fail the build without them. Alpine's security database lists five fixed OpenSSL advisories in 3.5.9-r1: CVE-2026-88822, -88823, -95691, -95692 and -107496. The production build stage now does this too, not only `Dockerfile.dev`. Nox still reports the base digest's versions, so the existing #58 and #78 baseline entries stay until a `golang` Alpine digest ships the fixes.
+- The production image is `scratch` and ships none of these packages (`docs/threat-model.md`).
+
 ## Exception boundary
 
 The original four OpenSSL fingerprints and the three added on 2026-11-17 are baselined in `.nox/baseline.json`; the OpenSSL entries, with the three added on 2026-11-24, are renewed through 2026-12-01. Nox baselines do not expire automatically. The maintainer must review this record and issue #45 by the review date, remove the nine Node OpenSSL baseline entries as soon as a supported runtime with OpenSSL 3.5.10 or later is available, and seek a new explicit decision before extending the exception. OpenSSL findings in the production builder are not baselined.

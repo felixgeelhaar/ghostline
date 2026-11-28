@@ -1,12 +1,14 @@
 # The frontend build output is static, and Go cross-compiles, so both build stages run on
 # the build machine's platform; only the scratch runtime differs per target platform.
-FROM --platform=$BUILDPLATFORM node:26.13.1-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1 AS frontend-build
+FROM --platform=$BUILDPLATFORM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS frontend-build
 WORKDIR /src/frontend
-# DLA-4941-1 / CVE-2025-6020: no node bookworm-slim digest ships pam 1.5.2-6+deb12u3 yet,
-# so upgrade it here and fail the build if the fixed version is not installed.
+# The pinned Node trixie image still ships libzstd 1.5.7+dfsg-1 and shadow 1:4.17.4-2;
+# trixie-security fixes them in +deb13u1 (DSA-6657-1, DSA-6661-1). Upgrade them here and
+# fail the build if a fixed version is not installed.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends --only-upgrade libpam0g libpam-modules libpam-modules-bin libpam-runtime \
- && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libpam0g)" ge 1.5.2-6+deb12u3 \
+ && apt-get install -y --no-install-recommends --only-upgrade libzstd1 login.defs passwd \
+ && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libzstd1)" ge 1.5.7+dfsg-1+deb13u1 \
+ && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' passwd)" ge 1:4.17.4-2+deb13u1 \
  && rm -rf /var/lib/apt/lists/*
 COPY --chown=65532:65532 frontend/package.json frontend/package-lock.json ./
 RUN npm ci
@@ -16,9 +18,13 @@ COPY --chown=65532:65532 frontend/ ./
 ARG GHOSTLINE_VERSION=dev
 RUN VITE_GHOSTLINE_VERSION=$GHOSTLINE_VERSION npm run build
 
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS backend-build
+FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine3.24@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS backend-build
 ARG TARGETOS TARGETARCH
 WORKDIR /src
+# The pinned Go image still ships zlib 1.3.2-r1 and OpenSSL 3.5.9-r0. Alpine v3.24 fixes
+# ALPINE-CVE-2026-4738 in zlib 1.4-r0 and five OpenSSL advisories in 3.5.9-r1 (issue #78);
+# the version constraints fail the build if a fixed package cannot be installed.
+RUN apk add --no-cache 'zlib>=1.4-r0' 'libssl3>=3.5.9-r1' 'libcrypto3>=3.5.9-r1'
 COPY --chown=65532:65532 go.mod go.sum ./
 RUN go mod download
 COPY --chown=65532:65532 backend ./backend
