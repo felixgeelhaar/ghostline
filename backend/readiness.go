@@ -132,7 +132,7 @@ func (a api) queryReadiness(c *gin.Context) {
 		c.JSON(http.StatusNotAcceptable, gin.H{"error": "Ask for readiness with Accept: application/json."})
 		return
 	}
-	owner, repo, number, err := parseReadinessQuery(c.Request.URL.Query())
+	owner, repo, number, err := parseReadinessQuery(c.Request.URL.RawQuery)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -168,9 +168,11 @@ var (
 var errReadinessQuery = errors.New("Ask for one pull request as ?repo=OWNER/REPO&pr=NUMBER, with nothing else in the query.")
 
 // parseReadinessQuery accepts exactly one repo=OWNER/REPO and one pr=NUMBER, with
-// GitHub's naming rules, and nothing else.
-func parseReadinessQuery(query url.Values) (string, string, int, error) {
-	if len(query) != 2 || len(query["repo"]) != 1 || len(query["pr"]) != 1 {
+// GitHub's naming rules, and nothing else. A pair that does not decode rejects the
+// query, rather than being dropped as url.URL.Query would.
+func parseReadinessQuery(rawQuery string) (string, string, int, error) {
+	query, err := url.ParseQuery(rawQuery)
+	if err != nil || len(query) != 2 || len(query["repo"]) != 1 || len(query["pr"]) != 1 {
 		return "", "", 0, errReadinessQuery
 	}
 	owner, name, ok := strings.Cut(query.Get("repo"), "/")

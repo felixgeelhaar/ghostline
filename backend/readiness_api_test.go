@@ -137,6 +137,9 @@ func TestReadinessGETRejectsMalformedRequests(t *testing.T) {
 		"repeated repository":    "repo=acme/app&repo=evil/app&pr=7",
 		"repeated pull request":  "repo=acme/app&pr=7&pr=8",
 		"unknown parameter":      "repo=acme/app&pr=7&url=https://github.com/evil/app/pull/1",
+		"undecodable pair":       "repo=acme/app&pr=7&extra=%ZZ",
+		"undecodable value":      "repo=acme/app&pr=7%ZZ",
+		"semicolon separator":    "repo=acme/app;pr=7",
 	}
 	for name, query := range queries {
 		t.Run(name, func(t *testing.T) {
@@ -257,5 +260,13 @@ func TestReadinessGETRequiresAJSONClient(t *testing.T) {
 	code, body := getReadiness(t, readinessRouter(t, &readinessGitHub{}), "repo=acme/app&pr=7")
 	if code != http.StatusOK || body.Verdict != "pass" {
 		t.Fatalf("JSON client: got %d %+v", code, body)
+	}
+}
+
+// GitHub allows a one-character owner, as the POST form's URL parser does.
+func TestReadinessGETAcceptsAOneCharacterOwner(t *testing.T) {
+	owner, name, number, err := parseReadinessQuery("repo=a/app&pr=7")
+	if err != nil || owner != "a" || name != "app" || number != 7 {
+		t.Fatalf("got %q %q %d %v, want a/app#7", owner, name, number, err)
 	}
 }
