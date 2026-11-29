@@ -325,6 +325,14 @@ if [[ "$(tail -n 1 "$tmp_dir/api-pass/urls")" != "http://localhost:8080/api/read
 else
   echo "ok   api-url"
 fi
+# A padded number names the same pull request; the API takes it without leading zeroes.
+mkdir -p "$tmp_dir/api-padded"; cp "$tmp_dir/api-pass/code" "$tmp_dir/api-pass/body" "$tmp_dir/api-padded/"
+out="$(PATH="$tmp_dir/bin:$PATH" FIXTURES="$tmp_dir/no-gh" API_DIR="$tmp_dir/api-padded" GHOSTLINE_URL=http://localhost:8080 bash "$checker" 007 "$repo" 2>&1)" && status=0 || status=$?
+if [[ "$status" == 0 ]] && grep -qF "api/readiness?repo=$repo&pr=7&" "$tmp_dir/api-padded/urls"; then
+  echo "ok   api-padded-number"
+else
+  echo "FAIL api-padded-number: want PASS asking for pr=7; got exit $status, asked for $(cat "$tmp_dir/api-padded/urls" 2>/dev/null):"; sed 's/^/  | /' <<<"$out"; failures=$((failures + 1))
+fi
 api_case fail 200 "$(api_body fail)"
 expect_api fail 1 "verdict: FAIL"
 api_case incomplete 200 "$(api_body incomplete)"

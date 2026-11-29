@@ -255,6 +255,13 @@ func evaluateQodoReview(e ReadinessEvidence, add addReason) *ReadinessFindings {
 func evaluateRequiredChecks(e ReadinessEvidence, add addReason) {
 	if !e.RequiredChecksKnown {
 		add("required-checks", ReadinessIncomplete, "", "Ghostline could not read which checks %s requires.", e.DefaultBranch)("re-check: required checks unreadable")
+		// The caller's gate checks are known without branch protection, so a failed one
+		// is still reported as the failure it is.
+		if e.CheckEvidenceUnavailableReason == "" {
+			for _, required := range withGateChecks(nil, e.Gate.Checks) {
+				evaluateRequiredCheck(required, e, add)
+			}
+		}
 		return
 	}
 	if e.CheckEvidenceUnavailableReason != "" {

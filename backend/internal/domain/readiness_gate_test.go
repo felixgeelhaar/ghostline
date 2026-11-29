@@ -31,6 +31,15 @@ func TestEvaluateReadinessAppliesTheCallersGate(t *testing.T) {
 			e.Gate.Checks = []string{"Security (nox)"}
 			e.CheckRuns = append(e.CheckRuns, CheckRunEvidence{ID: 11, Name: "Security (nox)", AppID: actionsID, Status: "completed", Conclusion: "failure"})
 		}, want: ReadinessFail, wantSubject: "check:Security (nox)", wantMessage: "Security (nox): failure."},
+		{name: "protection unreadable and a gate check failed", change: func(e *ReadinessEvidence) {
+			e.RequiredChecksKnown = false
+			e.Gate.Checks = []string{"Security (nox)"}
+			e.CheckRuns = append(e.CheckRuns, CheckRunEvidence{ID: 11, Name: "Security (nox)", AppID: actionsID, Status: "completed", Conclusion: "failure"})
+		}, want: ReadinessFail, wantSubject: "check:Security (nox)", wantMessage: "Security (nox): failure."},
+		{name: "protection unreadable and the gate checks passed", change: func(e *ReadinessEvidence) {
+			e.RequiredChecksKnown = false
+			e.Gate.Checks = []string{"Go checks"}
+		}, want: ReadinessIncomplete, wantSubject: "required-checks", wantMessage: "could not read which checks main requires"},
 		{name: "protection requires no checks but the gate does", change: func(e *ReadinessEvidence) {
 			e.RequiredChecks = nil
 			e.Gate.Checks = []string{"Go checks"}

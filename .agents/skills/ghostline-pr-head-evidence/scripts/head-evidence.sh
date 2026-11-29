@@ -24,6 +24,9 @@ gate_checks='["Go checks","Frontend checks","Security (nox)","warden/gate"]'
 
 usage_error() { echo "error: $1" >&2; echo "usage: head-evidence.sh PR_NUMBER [OWNER/REPO]" >&2; exit 3; }
 [[ "$pr" =~ ^[0-9]+$ ]] || usage_error "PR_NUMBER must be a number"
+# 007 names pull request 7; GitHub and Ghostline take it without leading zeroes.
+pr="${pr#"${pr%%[!0]*}"}"
+[[ -n "$pr" ]] || usage_error "PR_NUMBER must be a positive number"
 [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || usage_error "OWNER/REPO is malformed"
 command -v gh >/dev/null || usage_error "gh is not installed"
 command -v jq >/dev/null || usage_error "jq is not installed"
