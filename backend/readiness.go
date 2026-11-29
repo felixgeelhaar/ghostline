@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"mime"
 	"net/http"
 	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -27,11 +30,19 @@ type readinessFindings struct {
 	Low    int `json:"low"`
 }
 
+// readinessSchemaVersion versions the readiness response. Agents read it through
+// GET /api/readiness; a change that removes or redefines a field raises it.
+const readinessSchemaVersion = 1
+
 // readinessResponse is the verdict for one pull request's head. Every reason
 // describes evidence about HeadSHA and nothing else.
 type readinessResponse struct {
-	Repository   string             `json:"repository"`
-	Number       int                `json:"number"`
+	SchemaVersion int    `json:"schemaVersion"`
+	Repository    string `json:"repository"`
+	Number        int    `json:"number"`
+	// BaseRef is the branch the pull request targets, so a caller can check it
+	// against the branch its own gate requires.
+	BaseRef      string             `json:"baseRef"`
 	HeadSHA      string             `json:"headSha"`
 	HeadShortSHA string             `json:"headShortSha"`
 	HeadURL      string             `json:"headUrl"`
@@ -89,6 +100,7 @@ type githubAllCheckRuns struct {
 
 const maxReadinessCheckRunPages = 10
 
+// loadReadiness answers the UI, which posts the imported pull request's URL.
 func (a api) loadReadiness(c *gin.Context) {
 	var body struct {
 		URL string `json:"url"`
@@ -102,6 +114,119 @@ func (a api) loadReadiness(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	a.respondReadiness(c, owner, repo, number, domain.ReadinessGate{})
+}
+
+// queryReadiness answers agents: GET /api/readiness?repo=OWNER/REPO&pr=N.
+func (a api) queryReadiness(c *gin.Context) {
+	// The session cookie is SameSite=Lax, so a link on another site would send it with
+	// a GET. Browsers mark such a request cross-site; agents send no such header.
+	if c.GetHeader("Sec-Fetch-Site") == "cross-site" {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Ghostline does not answer readiness requests from other sites."})
+		return
+	}
+	// A link can only start a navigation, which asks for HTML. Asking for JSON shows
+	// a client that a link on another site did not start, also in a browser that
+	// sends no Fetch Metadata.
+	if !acceptsJSON(c.GetHeader("Accept")) {
+		c.JSON(http.StatusNotAcceptable, gin.H{"error": "Ask for readiness with Accept: application/json."})
+		return
+	}
+	query, err := parseReadinessQuery(c.Request.URL.RawQuery)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	a.respondReadiness(c, query.owner, query.repo, query.number, query.gate)
+}
+
+// acceptsJSON reports whether the Accept header names application/json itself with a
+// quality above zero; a wildcard such as */* does not count.
+func acceptsJSON(header string) bool {
+	for _, item := range strings.Split(header, ",") {
+		mediaType, params, err := mime.ParseMediaType(strings.TrimSpace(item))
+		if err != nil || mediaType != "application/json" {
+			continue
+		}
+		quality, ok := params["q"]
+		if !ok {
+			return true
+		}
+		if q, err := strconv.ParseFloat(quality, 64); err == nil && q > 0 && q <= 1 {
+			return true
+		}
+	}
+	return false
+}
+
+var (
+	githubOwnerName      = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$`)
+	githubRepositoryName = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,100}$`)
+	positiveDecimal      = regexp.MustCompile(`^[1-9][0-9]{0,9}$`)
+)
+
+// maxReadinessGateChecks bounds the checks one readiness query may add.
+const maxReadinessGateChecks = 20
+
+var (
+	gitBranchName = regexp.MustCompile(`^[A-Za-z0-9._/-]{1,255}$`)
+	checkName     = regexp.MustCompile(`^[^\x00-\x1f\x7f]{1,100}$`)
+)
+
+var errReadinessQuery = errors.New("Ask for one pull request as ?repo=OWNER/REPO&pr=NUMBER, optionally with one base=BRANCH and up to 20 check=NAME, with nothing else in the query.")
+
+// readinessQuery is one agent's question: which pull request, and what its own merge
+// gate adds to the repository's rules.
+type readinessQuery struct {
+	owner, repo string
+	number      int
+	gate        domain.ReadinessGate
+}
+
+// parseReadinessQuery accepts exactly one repo=OWNER/REPO and one pr=NUMBER, with
+// GitHub's naming rules, plus at most one base=BRANCH and up to
+// maxReadinessGateChecks check=NAME, and nothing else. A pair that does not decode
+// rejects the query, rather than being dropped as url.URL.Query would.
+func parseReadinessQuery(rawQuery string) (readinessQuery, error) {
+	query, err := url.ParseQuery(rawQuery)
+	if err != nil || len(query["repo"]) != 1 || len(query["pr"]) != 1 || len(query["base"]) > 1 || len(query["check"]) > maxReadinessGateChecks {
+		return readinessQuery{}, errReadinessQuery
+	}
+	for key := range query {
+		if key != "repo" && key != "pr" && key != "base" && key != "check" {
+			return readinessQuery{}, errReadinessQuery
+		}
+	}
+	owner, name, ok := strings.Cut(query.Get("repo"), "/")
+	if !ok || !githubOwnerName.MatchString(owner) || !githubRepositoryName.MatchString(name) || name == "." || name == ".." {
+		return readinessQuery{}, errors.New("repo must be OWNER/REPO, such as felixgeelhaar/ghostline.")
+	}
+	if !positiveDecimal.MatchString(query.Get("pr")) {
+		return readinessQuery{}, errors.New("pr must be a positive pull request number.")
+	}
+	number, err := strconv.Atoi(query.Get("pr"))
+	if err != nil {
+		return readinessQuery{}, errors.New("pr must be a positive pull request number.")
+	}
+	result := readinessQuery{owner: owner, repo: name, number: number}
+	if bases, ok := query["base"]; ok {
+		if !gitBranchName.MatchString(bases[0]) || strings.Contains(bases[0], "..") {
+			return readinessQuery{}, errors.New("base must be a branch name, such as main.")
+		}
+		result.gate.Base = bases[0]
+	}
+	for _, check := range query["check"] {
+		if !checkName.MatchString(check) || strings.TrimSpace(check) != check {
+			return readinessQuery{}, errors.New("check must name one status check, such as Go checks.")
+		}
+		result.gate.Checks = append(result.gate.Checks, check)
+	}
+	return result, nil
+}
+
+// respondReadiness evaluates the pull request's head against the repository's rules
+// and the caller's gate, and writes the verdict or an error.
+func (a api) respondReadiness(c *gin.Context, owner, repo string, number int, gate domain.ReadinessGate) {
 	ctx := c.Request.Context()
 	if err := ensurePublicBeforeDataReads(ctx, a.gh, owner, repo); err != nil {
 		respondGitHubError(c, err)
@@ -135,6 +260,7 @@ func (a api) loadReadiness(c *gin.Context) {
 	}
 
 	evidence := gatherReadinessEvidence(ctx, a.gh, identity, pr, defaultBranch)
+	evidence.Gate = gate
 
 	// GitHub requests are separate snapshots. A verdict is only returned when the
 	// head did not move while its evidence was being read.
@@ -156,7 +282,7 @@ func (a api) loadReadiness(c *gin.Context) {
 	}
 
 	result := domain.EvaluateReadiness(evidence)
-	response := readinessResponse{Repository: identity.FullName(), Number: pr.Number, HeadSHA: result.HeadSHA, Verdict: string(result.Verdict), NextAction: result.NextAction, Reasons: make([]readinessReason, 0, len(result.Reasons))}
+	response := readinessResponse{SchemaVersion: readinessSchemaVersion, Repository: identity.FullName(), Number: pr.Number, BaseRef: pr.Base.Ref, HeadSHA: result.HeadSHA, Verdict: string(result.Verdict), NextAction: result.NextAction, Reasons: make([]readinessReason, 0, len(result.Reasons))}
 	if fullSHA.MatchString(result.HeadSHA) {
 		response.HeadShortSHA = result.HeadSHA[:7]
 		response.HeadURL = fmt.Sprintf("https://github.com/%s/%s/commit/%s", url.PathEscape(identity.Owner), url.PathEscape(identity.Name), result.HeadSHA)

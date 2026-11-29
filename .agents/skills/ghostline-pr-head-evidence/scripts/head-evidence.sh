@@ -3,17 +3,30 @@
 # required check, and whether the branch is up to date with its base.
 #
 # Usage: head-evidence.sh PR_NUMBER [OWNER/REPO]
+#        GHOSTLINE_URL=http://localhost:8080 head-evidence.sh PR_NUMBER [OWNER/REPO]
 # Exit:  0 PASS, 1 FAIL, 2 INCOMPLETE, 3 usage or tool error.
-# Read-only: it only calls `gh api` GET endpoints.
+# Read-only: it only calls `gh api` GET endpoints, or Ghostline's GET /api/readiness.
+#
+# With GHOSTLINE_URL set, the verdict comes from that Ghostline's readiness API: the
+# script sends gate ③'s branch and checks in the query and Ghostline's Go domain
+# evaluates them, so the script only maps the verdict to an exit code. When that
+# Ghostline is not reachable or needs a sign-in, the gh checks below decide instead.
 set -euo pipefail
 
 pr="${1:-}"
 repo="${2:-felixgeelhaar/ghostline}"
 # The same Qodo identities backend/reviews.go accepts.
 qodo_bots='["qodo-code-review","qodo-code-review[bot]","qodo-free-for-open-source-projects[bot]"]'
+# Gate ③ is about reaching main with these checks; branch protection may add checks but can't remove them.
+# This is the gate's only statement of them: the API path sends them to Ghostline, the gh path applies them below.
+gate_branch="main"
+gate_checks='["Go checks","Frontend checks","Security (nox)","warden/gate"]'
 
 usage_error() { echo "error: $1" >&2; echo "usage: head-evidence.sh PR_NUMBER [OWNER/REPO]" >&2; exit 3; }
 [[ "$pr" =~ ^[0-9]+$ ]] || usage_error "PR_NUMBER must be a number"
+# 007 names pull request 7; GitHub and Ghostline take it without leading zeroes.
+pr="${pr#"${pr%%[!0]*}"}"
+[[ -n "$pr" ]] || usage_error "PR_NUMBER must be a positive number"
 [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || usage_error "OWNER/REPO is malformed"
 command -v gh >/dev/null || usage_error "gh is not installed"
 command -v jq >/dev/null || usage_error "jq is not installed"
@@ -36,6 +49,61 @@ api() {
   printf '%s' "$out"
 }
 
+# ghostline_verdict prints Ghostline's verdict and exits with its status, or returns 1
+# when Ghostline is not reachable or needs a sign-in, so the gh checks run instead.
+ghostline_verdict() {
+  local base="${GHOSTLINE_URL%/}" body_file code body
+  # Scheme, host and port only, such as http://localhost:8080 or http://[::1]:8080.
+  local base_re='^https?://[][A-Za-z0-9.:-]+$'
+  [[ "$base" =~ $base_re ]] || usage_error "GHOSTLINE_URL must be a base URL such as http://localhost:8080"
+  command -v curl >/dev/null || usage_error "curl is not installed"
+  local query
+  query="$(jq -rn --arg r "$repo" --arg n "$pr" --arg b "$gate_branch" --argjson checks "$gate_checks" '"repo=\($r)&pr=\($n)&base=\($b | @uri)" + ($checks | map("&check=" + (. | @uri)) | join(""))')"
+  body_file="$(mktemp)"
+  if ! code="$(curl -sS --max-time 90 -H 'Accept: application/json' -o "$body_file" -w '%{http_code}' "$base/api/readiness?$query" 2>/dev/null)"; then
+    rm -f "$body_file"
+    echo "note: Ghostline at $base is not reachable; using the gh checks" >&2
+    return 1
+  fi
+  body="$(cat "$body_file")"; rm -f "$body_file"
+  if [[ "$code" == 401 ]]; then
+    echo "note: Ghostline at $base needs a sign-in; using the gh checks" >&2
+    return 1
+  fi
+  if [[ "$code" != 200 ]]; then
+    echo "error: Ghostline answered $code: $(jq -r '.error // empty' <<<"$body" 2>/dev/null || true)" >&2
+    exit 3
+  fi
+  if ! jq -e --arg r "$repo" --argjson n "$pr" '(.schemaVersion == 1) and ((.repository | ascii_downcase) == ($r | ascii_downcase)) and (.number == $n)
+      and (.headSha | type == "string" and test("^[0-9a-f]{40}$")) and (.verdict | IN("pass", "fail", "incomplete", "not-applicable"))
+      and (.baseRef | type == "string" and length > 0)
+      and (.findings == null or (.findings | type == "object" and ([.high, .medium, .low] | all(type == "number" and . >= 0 and . == floor))))
+      and (.nextAction | type == "string") and (.reasons | type == "array" and all(.[]; (.subject | type == "string") and (.outcome | type == "string") and (.message | type == "string")))' <<<"$body" >/dev/null 2>&1; then
+    echo "error: Ghostline's readiness response does not describe $repo#$pr with schema 1; no verdict" >&2
+    exit 3
+  fi
+  echo "source: Ghostline readiness API at $base (schema 1)"
+  echo "pr: $repo#$pr"
+  echo "head: $(jq -r '.headSha' <<<"$body")"
+  jq -r '.reasons[] | "reason \(.subject): \(.outcome) - \(.message)\(if .sourceUrl then " (\(.sourceUrl))" else "" end)"' <<<"$body"
+  jq -r 'if .findings then "findings: high=\(.findings.high) medium=\(.findings.medium) low=\(.findings.low)\(if .findings.low > 0 then " (report to the engineer)" else "" end)" else "findings: unknown" end' <<<"$body"
+  # Ghostline evaluated gate ③'s branch and checks with branch protection's, so its verdict is the gate's.
+  local verdict next
+  verdict="$(jq -r '.verdict' <<<"$body")"
+  next="$(jq -r '.nextAction' <<<"$body")"
+  case "$verdict" in
+    pass) echo "verdict: PASS"; exit 0 ;;
+    fail) echo "verdict: FAIL"; echo "- $next"; exit 1 ;;
+    # A merged or closed pull request has nothing to merge; the gh checks call that INCOMPLETE too.
+    not-applicable) echo "verdict: INCOMPLETE"; echo "- $next (Ghostline: not-applicable)"; exit 2 ;;
+    *) echo "verdict: INCOMPLETE"; echo "- $next"; exit 2 ;;
+  esac
+}
+
+if [[ -n "${GHOSTLINE_URL:-}" ]]; then
+  ghostline_verdict || true
+fi
+
 incomplete=()
 failed=()
 
@@ -53,8 +121,7 @@ echo "head: $head"
 [[ "$state" == "open" ]] || incomplete+=("PR is $state, not open")
 [[ "$draft" != "true" ]] || incomplete+=("PR is a draft; Qodo does not review drafts")
 
-# Gate ③ is about reaching main: the PR must target main and be up to date with it.
-gate_branch="main"
+# The PR must target main and be up to date with it.
 if [[ "$base" != "$gate_branch" ]]; then
   incomplete+=("PR targets $base, not $gate_branch; gate ③ covers merges into $gate_branch")
 fi
@@ -110,8 +177,7 @@ else
 fi
 
 # Each requirement is a context plus, when branch protection names one, the app that must produce it.
-# Gate ③ names these checks; branch protection may add more but can't remove them.
-gate_checks='["Go checks","Frontend checks","Security (nox)","warden/gate"]'
+# Gate ③ names gate_checks; branch protection may add more but can't remove them.
 required="$(api "repos/$repo/branches/$gate_branch/protection/required_status_checks" | jq -c --argjson gate "$gate_checks" '
   (if (.checks | length) > 0 then .checks else [.contexts[] | {context: ., app_id: null}] end) as $protected
   | ($protected + [$gate[] | select(. as $c | $protected | map(.context) | index($c) | not) | {context: ., app_id: null}])[]')"

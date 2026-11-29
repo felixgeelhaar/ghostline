@@ -60,6 +60,15 @@ type CommitStatusEvidence struct {
 	URL       string
 }
 
+// ReadinessGate is what a caller's own merge gate adds to the repository's rules: the
+// branch its merges must target and checks it requires whatever branch protection
+// says. A gate check is evaluated like a protected check that names no app. The zero
+// value adds nothing.
+type ReadinessGate struct {
+	Base   string
+	Checks []string
+}
+
 // ReadinessEvidence is everything the verdict may use. Every field describes the
 // pull request's current head; callers must not mix in evidence about other commits.
 type ReadinessEvidence struct {
@@ -83,6 +92,7 @@ type ReadinessEvidence struct {
 	RequiredChecks                 []RequiredCheck
 	CheckRuns                      []CheckRunEvidence
 	Statuses                       []CommitStatusEvidence
+	Gate                           ReadinessGate
 }
 
 // ReadinessReason explains one requirement. Subject identifies it: "pull-request",
@@ -187,6 +197,10 @@ func nextAction(reasons []ReadinessReason) string {
 }
 
 func evaluateBranch(e ReadinessEvidence, add addReason) {
+	if e.Gate.Base != "" && e.BaseRef != e.Gate.Base {
+		add("branch", ReadinessIncomplete, "", "The pull request targets %s, not %s, the branch the caller's gate requires.", e.BaseRef, e.Gate.Base)("retarget to %s", e.Gate.Base)
+		return
+	}
 	if e.BaseRef != e.DefaultBranch {
 		add("branch", ReadinessIncomplete, "", "The pull request targets %s, not %s, the repository's default branch.", e.BaseRef, e.DefaultBranch)("retarget to %s", e.DefaultBranch)
 		return
@@ -241,19 +255,44 @@ func evaluateQodoReview(e ReadinessEvidence, add addReason) *ReadinessFindings {
 func evaluateRequiredChecks(e ReadinessEvidence, add addReason) {
 	if !e.RequiredChecksKnown {
 		add("required-checks", ReadinessIncomplete, "", "Ghostline could not read which checks %s requires.", e.DefaultBranch)("re-check: required checks unreadable")
+		// The caller's gate checks are known without branch protection, so a failed one
+		// is still reported as the failure it is.
+		if e.CheckEvidenceUnavailableReason == "" {
+			for _, required := range withGateChecks(nil, e.Gate.Checks) {
+				evaluateRequiredCheck(required, e, add)
+			}
+		}
 		return
 	}
 	if e.CheckEvidenceUnavailableReason != "" {
 		add("required-checks", ReadinessIncomplete, "", "%s", e.CheckEvidenceUnavailableReason)("re-check the head's checks")
 		return
 	}
-	if len(e.RequiredChecks) == 0 {
+	required := withGateChecks(e.RequiredChecks, e.Gate.Checks)
+	if len(required) == 0 {
 		add("required-checks", ReadinessIncomplete, "", "%s requires no status checks, so Ghostline cannot tell which checks must pass.", e.DefaultBranch)("require status checks on %s", e.DefaultBranch)
 		return
 	}
-	for _, required := range e.RequiredChecks {
+	for _, required := range required {
 		evaluateRequiredCheck(required, e, add)
 	}
+}
+
+// withGateChecks adds each gate check that branch protection does not already name,
+// once and without an app requirement. A protected check keeps protection's app.
+func withGateChecks(protected []RequiredCheck, gate []string) []RequiredCheck {
+	all := append([]RequiredCheck(nil), protected...)
+	named := make(map[string]bool, len(protected)+len(gate))
+	for _, check := range protected {
+		named[check.Context] = true
+	}
+	for _, context := range gate {
+		if !named[context] {
+			named[context] = true
+			all = append(all, RequiredCheck{Context: context})
+		}
+	}
+	return all
 }
 
 func evaluateRequiredCheck(required RequiredCheck, e ReadinessEvidence, add addReason) {
