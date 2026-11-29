@@ -1,11 +1,13 @@
-FROM node:26.13.1-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1
+FROM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
 LABEL maintainer="Ghostline maintainers"
 WORKDIR /app
-# DLA-4941-1 / CVE-2025-6020: no node bookworm-slim digest ships pam 1.5.2-6+deb12u3 yet,
-# so upgrade it here and fail the build if the fixed version is not installed.
+# The pinned Node trixie image still ships libzstd 1.5.7+dfsg-1 and shadow 1:4.17.4-2;
+# trixie-security fixes them in +deb13u1 (DSA-6657-1, DSA-6661-1). Upgrade them here and
+# fail the build if a fixed version is not installed.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends --only-upgrade libpam0g libpam-modules libpam-modules-bin libpam-runtime \
- && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libpam0g)" ge 1.5.2-6+deb12u3 \
+ && apt-get install -y --no-install-recommends --only-upgrade libzstd1 login.defs passwd \
+ && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libzstd1)" ge 1.5.7+dfsg-1+deb13u1 \
+ && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' passwd)" ge 1:4.17.4-2+deb13u1 \
  && rm -rf /var/lib/apt/lists/*
 COPY --chown=node:node package*.json ./
 RUN chown node:node /app
