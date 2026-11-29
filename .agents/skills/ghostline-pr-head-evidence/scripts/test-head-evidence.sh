@@ -273,5 +273,100 @@ else
   echo "FAIL bad-json: want exit 3 with an error line; got exit $status:"; sed 's/^/  | /' <<<"$out"; failures=$((failures + 1))
 fi
 
+# With GHOSTLINE_URL set, the script asks Ghostline's GET /api/readiness first.
+# The fake curl answers from $API_DIR/code and $API_DIR/body, or fails to connect
+# when $API_DIR/down exists, and records each URL it was asked for in $API_DIR/urls.
+cat > "$tmp_dir/bin/curl" <<'FAKE'
+#!/usr/bin/env bash
+out="" url=""
+while (( $# )); do
+  case "$1" in -o) out="$2"; shift ;; -w|-H|--max-time) shift ;; -*) ;; *) url="$1" ;; esac
+  shift
+done
+echo "$url" >> "$API_DIR/urls"
+if [[ -f "$API_DIR/down" ]]; then echo "curl: (7) Failed to connect" >&2; exit 7; fi
+cp "$API_DIR/body" "$out"
+cat "$API_DIR/code"
+FAKE
+chmod +x "$tmp_dir/bin/curl"
+
+api_case() { # api_case NAME CODE BODY
+  mkdir -p "$tmp_dir/api-$1"
+  printf '%s' "$2" > "$tmp_dir/api-$1/code"
+  printf '%s' "$3" > "$tmp_dir/api-$1/body"
+}
+
+api_body() { # api_body VERDICT [EXTRA_JQ]
+  jq -cn --arg v "$1" --arg h "$head_sha" --arg r "$repo" '{schemaVersion:1, repository:$r, number:7, headSha:$h, headShortSha:$h[:7], headUrl:"https://github.com/\($r)/commit/\($h)", verdict:$v, nextAction:"next step",
+    baseRef:"main",
+    reasons:([{subject:"qodo", outcome:$v, message:"Qodo reviewed the head.", sourceUrl:"https://github.com/\($r)/pull/7#issuecomment-1"}, {subject:"check:Go checks", outcome:"pass", message:"Go checks passed on the head.", sourceUrl:"https://github.com/\($r)/runs/10"}]
+      + [("Frontend checks", "Security (nox)", "warden/gate") | {subject:"check:\(.)", outcome:"pass", message:"\(.) passed on the head."}]),
+    findings:{high:0, medium:(if $v == "fail" then 1 else 0 end), low:1}} | '"${2:-.}"
+}
+
+expect_api() { # expect_api NAME EXIT WANT_SUBSTRING [GH_FIXTURES]
+  local name="$1" want_exit="$2" want="$3" gh_fixtures="${4:-$tmp_dir/no-gh}" out status=0
+  mkdir -p "$tmp_dir/no-gh"
+  out="$(PATH="$tmp_dir/bin:$PATH" FIXTURES="$gh_fixtures" API_DIR="$tmp_dir/api-$name" GHOSTLINE_URL="${GHOSTLINE_TEST_URL:-http://localhost:8080}" bash "$checker" 7 "$repo" 2>&1)" || status=$?
+  if [[ "$status" != "$want_exit" ]] || grep -qiE 'unbound variable|syntax error|command not found' <<<"$out" || ! grep -qF -- "$want" <<<"$out"; then
+    echo "FAIL api-$name: want exit $want_exit and '$want'; got exit $status:"; sed 's/^/  | /' <<<"$out"; failures=$((failures + 1))
+  else
+    echo "ok   api-$name"
+  fi
+}
+
+api_case pass 200 "$(api_body pass)"
+expect_api pass 0 "verdict: PASS"
+expect_api pass 0 "source: Ghostline readiness API at http://localhost:8080 (schema 1)"
+expect_api pass 0 "findings: high=0 medium=0 low=1 (report to the engineer)"
+expect_api pass 0 "reason check:Go checks: pass - Go checks passed on the head. (https://github.com/$repo/runs/10)"
+if [[ "$(tail -n 1 "$tmp_dir/api-pass/urls")" != "http://localhost:8080/api/readiness?repo=$repo&pr=7&base=main&check=Go%20checks&check=Frontend%20checks&check=Security%20%28nox%29&check=warden%2Fgate" ]]; then
+  echo "FAIL api-url: asked for $(tail -n 1 "$tmp_dir/api-pass/urls")"; failures=$((failures + 1))
+else
+  echo "ok   api-url"
+fi
+# A padded number names the same pull request; the API takes it without leading zeroes.
+mkdir -p "$tmp_dir/api-padded"; cp "$tmp_dir/api-pass/code" "$tmp_dir/api-pass/body" "$tmp_dir/api-padded/"
+out="$(PATH="$tmp_dir/bin:$PATH" FIXTURES="$tmp_dir/no-gh" API_DIR="$tmp_dir/api-padded" GHOSTLINE_URL=http://localhost:8080 bash "$checker" 007 "$repo" 2>&1)" && status=0 || status=$?
+if [[ "$status" == 0 ]] && grep -qF "api/readiness?repo=$repo&pr=7&" "$tmp_dir/api-padded/urls"; then
+  echo "ok   api-padded-number"
+else
+  echo "FAIL api-padded-number: want PASS asking for pr=7; got exit $status, asked for $(cat "$tmp_dir/api-padded/urls" 2>/dev/null):"; sed 's/^/  | /' <<<"$out"; failures=$((failures + 1))
+fi
+api_case fail 200 "$(api_body fail)"
+expect_api fail 1 "verdict: FAIL"
+api_case incomplete 200 "$(api_body incomplete)"
+expect_api incomplete 2 "- next step"
+api_case closed 200 "$(api_body not-applicable)"
+expect_api closed 2 "verdict: INCOMPLETE"
+# A Ghostline that is not running or needs a sign-in leaves the gh checks to decide.
+api_case down 200 ""; touch "$tmp_dir/api-down/down"
+expect_api down 0 "note: Ghostline at http://localhost:8080 is not reachable; using the gh checks" "$tmp_dir/pass"
+api_case signin 401 '{"code":"AUTH_REQUIRED","error":"Sign in with GitHub to use Ghostline."}'
+expect_api signin 0 "note: Ghostline at http://localhost:8080 needs a sign-in; using the gh checks" "$tmp_dir/pass"
+# Any other answer is an error, never a verdict.
+api_case server-error 502 '{"error":"GitHub did not answer."}'
+expect_api server-error 3 "error: Ghostline answered 502: GitHub did not answer."
+api_case other-pr 200 "$(api_body pass '.number = 8')"
+expect_api other-pr 3 "error: Ghostline's readiness response does not describe $repo#7"
+api_case new-schema 200 "$(api_body pass '.schemaVersion = 2')"
+expect_api new-schema 3 "error: Ghostline's readiness response does not describe $repo#7"
+api_case bad-head 200 "$(api_body pass '.headSha = "abc"')"
+expect_api bad-head 3 "error: Ghostline's readiness response does not describe $repo#7"
+# Gate ③'s branch and checks travel in the query (api-url above); Ghostline decides
+# them, so a gap it reports arrives as its verdict and next action.
+api_case gate-gap 200 "$(api_body incomplete '.nextAction = "warden/gate missing on head"')"
+expect_api gate-gap 2 "- warden/gate missing on head"
+api_case bad-findings 200 "$(api_body pass '.findings = {}')"
+expect_api bad-findings 3 "error: Ghostline's readiness response does not describe $repo#7"
+api_case fraction-findings 200 "$(api_body pass '.findings.low = 0.5')"
+expect_api fraction-findings 3 "error: Ghostline's readiness response does not describe $repo#7"
+api_case no-base 200 "$(api_body pass 'del(.baseRef)')"
+expect_api no-base 3 "error: Ghostline's readiness response does not describe $repo#7"
+api_case not-json 200 "<html>proxy</html>"
+expect_api not-json 3 "error: Ghostline's readiness response does not describe $repo#7"
+api_case bad-url 200 "$(api_body pass)"
+GHOSTLINE_TEST_URL="localhost:8080/x?y" expect_api bad-url 3 "error: GHOSTLINE_URL must be a base URL"
+
 if (( failures > 0 )); then echo "$failures case(s) failed"; exit 1; fi
 echo "all head-evidence cases passed"
