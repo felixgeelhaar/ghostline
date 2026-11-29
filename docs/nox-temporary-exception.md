@@ -51,26 +51,30 @@ The six earlier Node OpenSSL entries carry the renewal in their baseline reasons
 ## Amendment: 2026-11-28, base images (issue #99)
 
 - **Node:** the Node stages moved from `node:26.13.1-bookworm-slim` to the current `node:26.13.1-trixie-slim` digest. Trixie ships PAM 1.7.0, so DEBIAN-CVE-2025-6020 (high, #159) and the bookworm PAM and libzstd advisories (#161, #162, #170) are gone from the tracked scan, and the PAM baseline entry and the in-build PAM upgrade were removed. Trixie's libzstd and shadow advisories (DSA-6657-1, DSA-6661-1; medium) are fixed in trixie-security, and both Node stages install `+deb13u1` and fail the build without it. Nox still reports them against the base digest. Node's bundled OpenSSL is still 3.5.9, so the Node OpenSSL exception above is unchanged.
-- **Go:** both Go stages pin `golang:1.27.4-alpine3.24` at its current digest. That digest still ships OpenSSL 3.5.9-r0 and zlib 1.3.2-r1, so both stages install `libssl3`/`libcrypto3` >= 3.5.9-r1 and `zlib` >= 1.4-r0 and fail the build without them. Alpine's security database lists five fixed OpenSSL advisories in 3.5.9-r1: CVE-2026-88822, -88823, -95691, -95692 and -107496. The production build stage now does this too, not only `Dockerfile.dev`. Nox still reports the base digest's versions, so the existing #58 and #78 baseline entries stay until a `golang` Alpine digest ships the fixes.
+- **Go** (superseded on 2026-11-29, below): both Go stages pin `golang:1.27.4-alpine3.24` at its current digest. That digest still ships OpenSSL 3.5.9-r0 and zlib 1.3.2-r1, so both stages install `libssl3`/`libcrypto3` >= 3.5.9-r1 and `zlib` >= 1.4-r0 and fail the build without them. Alpine's security database lists five fixed OpenSSL advisories in 3.5.9-r1: CVE-2026-88822, -88823, -95691, -95692 and -107496. The production build stage now does this too, not only `Dockerfile.dev`. Nox still reports the base digest's versions, so the existing #58 and #78 baseline entries stay until a `golang` Alpine digest ships the fixes.
 - The production image is `scratch` and ships none of these packages (`docs/threat-model.md`).
-- **No fixed Go base exists yet (checked 2026-11-29).** `golang:1.27.4-alpine3.24`, `golang:1.27-alpine` and `golang:alpine` all resolve to `sha256:70bd7dde…`, which ships zlib 1.3.2-r1 and OpenSSL 3.5.9-r0; `alpine:3.24` (`sha256:f59abe65…`) ships the same, and `alpine:edge` older ones. So the pins stay on the current digest and the build-time `apk add` constraints stay the fix, until a `golang` Alpine digest ships zlib 1.4-r0 and OpenSSL 3.5.9-r1 or later. That is the exit criterion of [#58](https://github.com/felixgeelhaar/ghostline/issues/58) and [#78](https://github.com/felixgeelhaar/ghostline/issues/78).
+
+## Amendment: 2026-11-29, Go stages move to trixie (issues #58, #78)
+
+On 2026-11-29 no `golang` Alpine digest shipped the fixes: `golang:1.27.4-alpine3.24`, `golang:1.27-alpine` and `golang:alpine` all resolved to `sha256:70bd7dde…`, which has zlib 1.3.2-r1 and OpenSSL 3.5.9-r0. `alpine:3.24` had the same versions, and `alpine:edge` had older ones. So both Go stages (`Dockerfile` backend-build, `Dockerfile.dev`) moved to `golang:1.27.4-trixie@sha256:43098554…`. That image ships zlib `1:1.3.dfsg+really1.3.1-1+deb13u1` and OpenSSL `3.5.9-1~deb13u1`, and a tracked Nox scan reports neither. Like the Node stage, both stages install libzstd and shadow `+deb13u1` (DSA-6657-1, DSA-6661-1) and fail the build without them.
+
+- The Alpine zlib alert ([section above](#go-builder-image-and-the-zlib-alert), #58) and the Alpine OpenSSL advisories ([Amendment: 2026-11-18](#amendment-2026-11-18-alpine-openssl-in-the-go-image), #78; ALPINE-CVE-2026-88822 in #80 and #81) are gone from the tracked scan. Their 10 baseline entries matched nothing and were removed, so those sections are history.
+- `nox ci-gate`: 0 net-new critical or high findings. Nox still reports the trixie libzstd and shadow advisories against the base digests (medium). The built images carry `+deb13u1`.
+- The production image is still `scratch` with the same three paths (`/ghostline`, the CA bundle, `/app/frontend/dist`). Its `/api/health` and `ghostline healthcheck` pass.
 
 ### Issue dispositions (2026-11-29)
 
-This PR closes #43, #159, #161, #162 and #170. These stay open:
+This change resolves #58, #78, #80 and #81, and closes #43, #159, #161, #162 and #170. One stays open:
 
 | Issue | Why it stays open | Baseline record |
 | --- | --- | --- |
 | [#45](https://github.com/felixgeelhaar/ghostline/issues/45) | Node 26.13.1 still bundles OpenSSL 3.5.9. The renewed exception is due for review on **2026-12-01**. | [Amendment: 2026-11-24](#amendment-2026-11-24-node-openssl-renewed) |
-| [#58](https://github.com/felixgeelhaar/ghostline/issues/58) | No `golang` Alpine digest ships zlib 1.4-r0 (above). Both Go stages install it at build time. | [Go builder image and the zlib alert](#go-builder-image-and-the-zlib-alert) |
-| [#78](https://github.com/felixgeelhaar/ghostline/issues/78) | No `golang` Alpine digest ships OpenSSL 3.5.9-r1 (above). Both Go stages install it at build time. The review date of 2026-11-25 has passed. The entries are unchanged and their renewal awaits the maintainer's decision. | [Amendment: 2026-11-18](#amendment-2026-11-18-alpine-openssl-in-the-go-image) |
-| [#80](https://github.com/felixgeelhaar/ghostline/issues/80), [#81](https://github.com/felixgeelhaar/ghostline/issues/81) | Nox reports ALPINE-CVE-2026-88822 (medium) against the same base digest, for `Dockerfile` and `Dockerfile.dev`. It is fixed in 3.5.9-r1, which both stages install. It is not baselined, and a medium finding does not block `nox ci-gate`. They close with #78. | none |
 
 ## Exception boundary
 
 The original four OpenSSL fingerprints and the three added on 2026-11-17 are baselined in `.nox/baseline.json`; the OpenSSL entries, with the three added on 2026-11-24, are renewed through 2026-12-01. Nox baselines do not expire automatically. The maintainer must review this record and issue #45 by the review date, remove the nine Node OpenSSL baseline entries as soon as a supported runtime with OpenSSL 3.5.10 or later is available, and seek a new explicit decision before extending the exception. OpenSSL findings in the production builder are not baselined.
 
-The exception does not cover findings other than the ten listed above (nine OpenSSL, one picomatch); the two zlib entries and the eight Alpine OpenSSL entries are recorded in their own sections. Keep Nox and Warden enabled and preserve the scan output with the release evidence.
+The exception does not cover findings other than the ten listed above (nine OpenSSL, one picomatch); the former Alpine zlib and OpenSSL entries were removed on 2026-11-29 (see that amendment). Keep Nox and Warden enabled and preserve the scan output with the release evidence.
 
 ## Exit criteria
 
