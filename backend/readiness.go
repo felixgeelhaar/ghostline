@@ -114,7 +114,7 @@ func (a api) loadReadiness(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	a.respondReadiness(c, owner, repo, number)
+	a.respondReadiness(c, owner, repo, number, domain.ReadinessGate{})
 }
 
 // queryReadiness answers agents: GET /api/readiness?repo=OWNER/REPO&pr=N.
@@ -132,12 +132,12 @@ func (a api) queryReadiness(c *gin.Context) {
 		c.JSON(http.StatusNotAcceptable, gin.H{"error": "Ask for readiness with Accept: application/json."})
 		return
 	}
-	owner, repo, number, err := parseReadinessQuery(c.Request.URL.RawQuery)
+	query, err := parseReadinessQuery(c.Request.URL.RawQuery)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	a.respondReadiness(c, owner, repo, number)
+	a.respondReadiness(c, query.owner, query.repo, query.number, query.gate)
 }
 
 // acceptsJSON reports whether the Accept header names application/json itself with a
@@ -165,32 +165,68 @@ var (
 	positiveDecimal      = regexp.MustCompile(`^[1-9][0-9]{0,9}$`)
 )
 
-var errReadinessQuery = errors.New("Ask for one pull request as ?repo=OWNER/REPO&pr=NUMBER, with nothing else in the query.")
+// maxReadinessGateChecks bounds the checks one readiness query may add.
+const maxReadinessGateChecks = 20
+
+var (
+	gitBranchName = regexp.MustCompile(`^[A-Za-z0-9._/-]{1,255}$`)
+	checkName     = regexp.MustCompile(`^[^\x00-\x1f\x7f]{1,100}$`)
+)
+
+var errReadinessQuery = errors.New("Ask for one pull request as ?repo=OWNER/REPO&pr=NUMBER, optionally with one base=BRANCH and up to 20 check=NAME, with nothing else in the query.")
+
+// readinessQuery is one agent's question: which pull request, and what its own merge
+// gate adds to the repository's rules.
+type readinessQuery struct {
+	owner, repo string
+	number      int
+	gate        domain.ReadinessGate
+}
 
 // parseReadinessQuery accepts exactly one repo=OWNER/REPO and one pr=NUMBER, with
-// GitHub's naming rules, and nothing else. A pair that does not decode rejects the
-// query, rather than being dropped as url.URL.Query would.
-func parseReadinessQuery(rawQuery string) (string, string, int, error) {
+// GitHub's naming rules, plus at most one base=BRANCH and up to
+// maxReadinessGateChecks check=NAME, and nothing else. A pair that does not decode
+// rejects the query, rather than being dropped as url.URL.Query would.
+func parseReadinessQuery(rawQuery string) (readinessQuery, error) {
 	query, err := url.ParseQuery(rawQuery)
-	if err != nil || len(query) != 2 || len(query["repo"]) != 1 || len(query["pr"]) != 1 {
-		return "", "", 0, errReadinessQuery
+	if err != nil || len(query["repo"]) != 1 || len(query["pr"]) != 1 || len(query["base"]) > 1 || len(query["check"]) > maxReadinessGateChecks {
+		return readinessQuery{}, errReadinessQuery
+	}
+	for key := range query {
+		if key != "repo" && key != "pr" && key != "base" && key != "check" {
+			return readinessQuery{}, errReadinessQuery
+		}
 	}
 	owner, name, ok := strings.Cut(query.Get("repo"), "/")
 	if !ok || !githubOwnerName.MatchString(owner) || !githubRepositoryName.MatchString(name) || name == "." || name == ".." {
-		return "", "", 0, errors.New("repo must be OWNER/REPO, such as felixgeelhaar/ghostline.")
+		return readinessQuery{}, errors.New("repo must be OWNER/REPO, such as felixgeelhaar/ghostline.")
 	}
 	if !positiveDecimal.MatchString(query.Get("pr")) {
-		return "", "", 0, errors.New("pr must be a positive pull request number.")
+		return readinessQuery{}, errors.New("pr must be a positive pull request number.")
 	}
 	number, err := strconv.Atoi(query.Get("pr"))
 	if err != nil {
-		return "", "", 0, errors.New("pr must be a positive pull request number.")
+		return readinessQuery{}, errors.New("pr must be a positive pull request number.")
 	}
-	return owner, name, number, nil
+	result := readinessQuery{owner: owner, repo: name, number: number}
+	if bases, ok := query["base"]; ok {
+		if !gitBranchName.MatchString(bases[0]) || strings.Contains(bases[0], "..") {
+			return readinessQuery{}, errors.New("base must be a branch name, such as main.")
+		}
+		result.gate.Base = bases[0]
+	}
+	for _, check := range query["check"] {
+		if !checkName.MatchString(check) || strings.TrimSpace(check) != check {
+			return readinessQuery{}, errors.New("check must name one status check, such as Go checks.")
+		}
+		result.gate.Checks = append(result.gate.Checks, check)
+	}
+	return result, nil
 }
 
-// respondReadiness evaluates the pull request's head and writes the verdict or an error.
-func (a api) respondReadiness(c *gin.Context, owner, repo string, number int) {
+// respondReadiness evaluates the pull request's head against the repository's rules
+// and the caller's gate, and writes the verdict or an error.
+func (a api) respondReadiness(c *gin.Context, owner, repo string, number int, gate domain.ReadinessGate) {
 	ctx := c.Request.Context()
 	if err := ensurePublicBeforeDataReads(ctx, a.gh, owner, repo); err != nil {
 		respondGitHubError(c, err)
@@ -224,6 +260,7 @@ func (a api) respondReadiness(c *gin.Context, owner, repo string, number int) {
 	}
 
 	evidence := gatherReadinessEvidence(ctx, a.gh, identity, pr, defaultBranch)
+	evidence.Gate = gate
 
 	// GitHub requests are separate snapshots. A verdict is only returned when the
 	// head did not move while its evidence was being read.

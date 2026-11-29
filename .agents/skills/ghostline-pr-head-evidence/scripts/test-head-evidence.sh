@@ -320,7 +320,7 @@ expect_api pass 0 "verdict: PASS"
 expect_api pass 0 "source: Ghostline readiness API at http://localhost:8080 (schema 1)"
 expect_api pass 0 "findings: high=0 medium=0 low=1 (report to the engineer)"
 expect_api pass 0 "reason check:Go checks: pass - Go checks passed on the head. (https://github.com/$repo/runs/10)"
-if [[ "$(tail -n 1 "$tmp_dir/api-pass/urls")" != "http://localhost:8080/api/readiness?repo=$repo&pr=7" ]]; then
+if [[ "$(tail -n 1 "$tmp_dir/api-pass/urls")" != "http://localhost:8080/api/readiness?repo=$repo&pr=7&base=main&check=Go%20checks&check=Frontend%20checks&check=Security%20%28nox%29&check=warden%2Fgate" ]]; then
   echo "FAIL api-url: asked for $(tail -n 1 "$tmp_dir/api-pass/urls")"; failures=$((failures + 1))
 else
   echo "ok   api-url"
@@ -345,13 +345,10 @@ api_case new-schema 200 "$(api_body pass '.schemaVersion = 2')"
 expect_api new-schema 3 "error: Ghostline's readiness response does not describe $repo#7"
 api_case bad-head 200 "$(api_body pass '.headSha = "abc"')"
 expect_api bad-head 3 "error: Ghostline's readiness response does not describe $repo#7"
-# Gate ③ requires its four checks and the main branch whatever branch protection says.
-api_case ungated 200 "$(api_body pass '.reasons |= map(select(.subject != "check:warden/gate"))')"
-expect_api ungated 2 "- warden/gate: Ghostline did not evaluate it; branch protection does not require it"
-api_case ungated-fail 200 "$(api_body fail '.reasons |= map(select(.subject != "check:warden/gate"))')"
-expect_api ungated-fail 1 "- warden/gate: Ghostline did not evaluate it; branch protection does not require it"
-api_case other-base 200 "$(api_body pass '.baseRef = "develop"')"
-expect_api other-base 2 "- PR targets develop, not main; gate ③ covers merges into main"
+# Gate ③'s branch and checks travel in the query (api-url above); Ghostline decides
+# them, so a gap it reports arrives as its verdict and next action.
+api_case gate-gap 200 "$(api_body incomplete '.nextAction = "warden/gate missing on head"')"
+expect_api gate-gap 2 "- warden/gate missing on head"
 api_case bad-findings 200 "$(api_body pass '.findings = {}')"
 expect_api bad-findings 3 "error: Ghostline's readiness response does not describe $repo#7"
 api_case fraction-findings 200 "$(api_body pass '.findings.low = 0.5')"

@@ -140,6 +140,14 @@ func TestReadinessGETRejectsMalformedRequests(t *testing.T) {
 		"undecodable pair":       "repo=acme/app&pr=7&extra=%ZZ",
 		"undecodable value":      "repo=acme/app&pr=7%ZZ",
 		"semicolon separator":    "repo=acme/app;pr=7",
+		"empty base":             "repo=acme/app&pr=7&base=",
+		"repeated base":          "repo=acme/app&pr=7&base=main&base=release",
+		"base with a space":      "repo=acme/app&pr=7&base=ma%20in",
+		"base with dot-dot":      "repo=acme/app&pr=7&base=a..b",
+		"empty check":            "repo=acme/app&pr=7&check=",
+		"check with a newline":   "repo=acme/app&pr=7&check=Go%0Achecks",
+		"check too long":         "repo=acme/app&pr=7&check=" + strings.Repeat("x", 101),
+		"too many checks":        "repo=acme/app&pr=7" + strings.Repeat("&check=x", maxReadinessGateChecks+1),
 	}
 	for name, query := range queries {
 		t.Run(name, func(t *testing.T) {
@@ -265,8 +273,45 @@ func TestReadinessGETRequiresAJSONClient(t *testing.T) {
 
 // GitHub allows a one-character owner, as the POST form's URL parser does.
 func TestReadinessGETAcceptsAOneCharacterOwner(t *testing.T) {
-	owner, name, number, err := parseReadinessQuery("repo=a/app&pr=7")
-	if err != nil || owner != "a" || name != "app" || number != 7 {
-		t.Fatalf("got %q %q %d %v, want a/app#7", owner, name, number, err)
+	query, err := parseReadinessQuery("repo=a/app&pr=7")
+	if err != nil || query.owner != "a" || query.repo != "app" || query.number != 7 {
+		t.Fatalf("got %+v %v, want a/app#7", query, err)
+	}
+}
+
+// An agent states its own gate in the query; Ghostline evaluates it with the same rules
+// as branch protection, so the agent only reads the verdict.
+func TestReadinessGETEvaluatesTheCallersGate(t *testing.T) {
+	tests := []struct {
+		name        string
+		query       string
+		wantVerdict string
+		wantSubject string
+		wantOutcome string
+	}{
+		{name: "no gate", query: "repo=acme/app&pr=7", wantVerdict: "pass"},
+		{name: "gate matches", query: "repo=acme/app&pr=7&base=main&check=Go+checks&check=warden%2Fgate", wantVerdict: "pass", wantSubject: "check:warden/gate", wantOutcome: "pass"},
+		{name: "gate check protection does not require", query: "repo=acme/app&pr=7&base=main&check=Security+%28nox%29", wantVerdict: "incomplete", wantSubject: "check:Security (nox)", wantOutcome: "incomplete"},
+		{name: "gate base differs", query: "repo=acme/app&pr=7&base=release", wantVerdict: "incomplete", wantSubject: "branch", wantOutcome: "incomplete"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			code, body := getReadiness(t, readinessRouter(t, &readinessGitHub{}), tt.query)
+			if code != http.StatusOK || body.Verdict != tt.wantVerdict {
+				t.Fatalf("got %d %q, want 200 %s; body %+v", code, body.Verdict, tt.wantVerdict, body)
+			}
+			if tt.wantSubject == "" {
+				return
+			}
+			for _, reason := range body.Reasons {
+				if reason.Subject == tt.wantSubject {
+					if reason.Outcome != tt.wantOutcome {
+						t.Fatalf("%s = %s, want %s", tt.wantSubject, reason.Outcome, tt.wantOutcome)
+					}
+					return
+				}
+			}
+			t.Fatalf("no %q reason in %+v", tt.wantSubject, body.Reasons)
+		})
 	}
 }

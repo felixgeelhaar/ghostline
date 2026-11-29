@@ -7,9 +7,10 @@
 # Exit:  0 PASS, 1 FAIL, 2 INCOMPLETE, 3 usage or tool error.
 # Read-only: it only calls `gh api` GET endpoints, or Ghostline's GET /api/readiness.
 #
-# With GHOSTLINE_URL set, the verdict comes from that Ghostline's readiness API, which
-# applies the same rules in Go. When that Ghostline is not reachable or needs a
-# sign-in, the gh checks below decide instead.
+# With GHOSTLINE_URL set, the verdict comes from that Ghostline's readiness API: the
+# script sends gate ③'s branch and checks in the query and Ghostline's Go domain
+# evaluates them, so the script only maps the verdict to an exit code. When that
+# Ghostline is not reachable or needs a sign-in, the gh checks below decide instead.
 set -euo pipefail
 
 pr="${1:-}"
@@ -17,6 +18,7 @@ repo="${2:-felixgeelhaar/ghostline}"
 # The same Qodo identities backend/reviews.go accepts.
 qodo_bots='["qodo-code-review","qodo-code-review[bot]","qodo-free-for-open-source-projects[bot]"]'
 # Gate ③ is about reaching main with these checks; branch protection may add checks but can't remove them.
+# This is the gate's only statement of them: the API path sends them to Ghostline, the gh path applies them below.
 gate_branch="main"
 gate_checks='["Go checks","Frontend checks","Security (nox)","warden/gate"]'
 
@@ -52,8 +54,10 @@ ghostline_verdict() {
   local base_re='^https?://[][A-Za-z0-9.:-]+$'
   [[ "$base" =~ $base_re ]] || usage_error "GHOSTLINE_URL must be a base URL such as http://localhost:8080"
   command -v curl >/dev/null || usage_error "curl is not installed"
+  local query
+  query="$(jq -rn --arg r "$repo" --arg n "$pr" --arg b "$gate_branch" --argjson checks "$gate_checks" '"repo=\($r)&pr=\($n)&base=\($b | @uri)" + ($checks | map("&check=" + (. | @uri)) | join(""))')"
   body_file="$(mktemp)"
-  if ! code="$(curl -sS --max-time 90 -H 'Accept: application/json' -o "$body_file" -w '%{http_code}' "$base/api/readiness?repo=$repo&pr=$pr" 2>/dev/null)"; then
+  if ! code="$(curl -sS --max-time 90 -H 'Accept: application/json' -o "$body_file" -w '%{http_code}' "$base/api/readiness?$query" 2>/dev/null)"; then
     rm -f "$body_file"
     echo "note: Ghostline at $base is not reachable; using the gh checks" >&2
     return 1
@@ -80,25 +84,17 @@ ghostline_verdict() {
   echo "head: $(jq -r '.headSha' <<<"$body")"
   jq -r '.reasons[] | "reason \(.subject): \(.outcome) - \(.message)\(if .sourceUrl then " (\(.sourceUrl))" else "" end)"' <<<"$body"
   jq -r 'if .findings then "findings: high=\(.findings.high) medium=\(.findings.medium) low=\(.findings.low)\(if .findings.low > 0 then " (report to the engineer)" else "" end)" else "findings: unknown" end' <<<"$body"
-  # Ghostline evaluates the checks branch protection requires on the default branch.
-  # Gate ③ also needs main and its own checks, so either gap keeps a PASS from counting.
-  local gaps base_ref verdict next
-  base_ref="$(jq -r '.baseRef' <<<"$body")"
-  gaps="$(jq -r --argjson gate "$gate_checks" '[.reasons[].subject] as $seen | $gate[] | select(("check:" + .) as $s | $seen | index($s) | not) | "\(.): Ghostline did not evaluate it; branch protection does not require it"' <<<"$body")"
-  [[ "$base_ref" == "$gate_branch" ]] || gaps="PR targets $base_ref, not $gate_branch; gate ③ covers merges into $gate_branch${gaps:+
-$gaps}"
+  # Ghostline evaluated gate ③'s branch and checks with branch protection's, so its verdict is the gate's.
+  local verdict next
   verdict="$(jq -r '.verdict' <<<"$body")"
   next="$(jq -r '.nextAction' <<<"$body")"
-  # A merged or closed pull request has nothing to merge; the gh checks call that INCOMPLETE too.
-  [[ "$verdict" != "not-applicable" ]] || next="$next (Ghostline: not-applicable)"
-  if [[ "$verdict" == "pass" && -z "$gaps" ]]; then
-    echo "verdict: PASS"; exit 0
-  fi
-  if [[ "$verdict" == "fail" ]]; then echo "verdict: FAIL"; else echo "verdict: INCOMPLETE"; fi
-  [[ "$verdict" == "pass" ]] || echo "- $next"
-  [[ -z "$gaps" ]] || sed 's/^/- /' <<<"$gaps"
-  if [[ "$verdict" == "fail" ]]; then exit 1; fi
-  exit 2
+  case "$verdict" in
+    pass) echo "verdict: PASS"; exit 0 ;;
+    fail) echo "verdict: FAIL"; echo "- $next"; exit 1 ;;
+    # A merged or closed pull request has nothing to merge; the gh checks call that INCOMPLETE too.
+    not-applicable) echo "verdict: INCOMPLETE"; echo "- $next (Ghostline: not-applicable)"; exit 2 ;;
+    *) echo "verdict: INCOMPLETE"; echo "- $next"; exit 2 ;;
+  esac
 }
 
 if [[ -n "${GHOSTLINE_URL:-}" ]]; then
