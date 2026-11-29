@@ -53,6 +53,18 @@ The six earlier Node OpenSSL entries carry the renewal in their baseline reasons
 - **Node:** the Node stages moved from `node:26.13.1-bookworm-slim` to the current `node:26.13.1-trixie-slim` digest. Trixie ships PAM 1.7.0, so DEBIAN-CVE-2025-6020 (high, #159) and the bookworm PAM and libzstd advisories (#161, #162, #170) are gone from the tracked scan, and the PAM baseline entry and the in-build PAM upgrade were removed. Trixie's libzstd and shadow advisories (DSA-6657-1, DSA-6661-1; medium) are fixed in trixie-security, and both Node stages install `+deb13u1` and fail the build without it. Nox still reports them against the base digest. Node's bundled OpenSSL is still 3.5.9, so the Node OpenSSL exception above is unchanged.
 - **Go:** both Go stages pin `golang:1.27.4-alpine3.24` at its current digest. That digest still ships OpenSSL 3.5.9-r0 and zlib 1.3.2-r1, so both stages install `libssl3`/`libcrypto3` >= 3.5.9-r1 and `zlib` >= 1.4-r0 and fail the build without them. Alpine's security database lists five fixed OpenSSL advisories in 3.5.9-r1: CVE-2026-88822, -88823, -95691, -95692 and -107496. The production build stage now does this too, not only `Dockerfile.dev`. Nox still reports the base digest's versions, so the existing #58 and #78 baseline entries stay until a `golang` Alpine digest ships the fixes.
 - The production image is `scratch` and ships none of these packages (`docs/threat-model.md`).
+- **No fixed Go base exists yet (checked 2026-11-29).** `golang:1.27.4-alpine3.24`, `golang:1.27-alpine` and `golang:alpine` all resolve to `sha256:70bd7dde…`, which ships zlib 1.3.2-r1 and OpenSSL 3.5.9-r0; `alpine:3.24` (`sha256:f59abe65…`) ships the same, and `alpine:edge` older ones. So the pins stay on the current digest and the build-time `apk add` constraints stay the fix, until a `golang` Alpine digest ships zlib 1.4-r0 and OpenSSL 3.5.9-r1 or later. That is the exit criterion of [#58](https://github.com/felixgeelhaar/ghostline/issues/58) and [#78](https://github.com/felixgeelhaar/ghostline/issues/78).
+
+### Issue dispositions (2026-11-29)
+
+This PR closes #43, #159, #161, #162 and #170. These stay open:
+
+| Issue | Why it stays open | Baseline record |
+| --- | --- | --- |
+| [#45](https://github.com/felixgeelhaar/ghostline/issues/45) | Node 26.13.1 still bundles OpenSSL 3.5.9. The renewed exception is due for review on **2026-12-01**. | [Amendment: 2026-11-24](#amendment-2026-11-24-node-openssl-renewed) |
+| [#58](https://github.com/felixgeelhaar/ghostline/issues/58) | No `golang` Alpine digest ships zlib 1.4-r0 (above). Both Go stages install it at build time. | [Go builder image and the zlib alert](#go-builder-image-and-the-zlib-alert) |
+| [#78](https://github.com/felixgeelhaar/ghostline/issues/78) | No `golang` Alpine digest ships OpenSSL 3.5.9-r1 (above). Both Go stages install it at build time. The review date of 2026-11-25 has passed. The entries are unchanged and their renewal awaits the maintainer's decision. | [Amendment: 2026-11-18](#amendment-2026-11-18-alpine-openssl-in-the-go-image) |
+| [#80](https://github.com/felixgeelhaar/ghostline/issues/80), [#81](https://github.com/felixgeelhaar/ghostline/issues/81) | Nox reports ALPINE-CVE-2026-88822 (medium) against the same base digest, for `Dockerfile` and `Dockerfile.dev`. It is fixed in 3.5.9-r1, which both stages install. It is not baselined, and a medium finding does not block `nox ci-gate`. They close with #78. | none |
 
 ## Exception boundary
 
