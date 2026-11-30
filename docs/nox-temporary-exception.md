@@ -79,7 +79,7 @@ The 2026-12-01 review came early, because v0.1.0 is being cut. Neither exit crit
 The maintainer decided on 2026-11-30:
 - **Node OpenSSL:** the nine entries are renewed through **2026-12-15**, on the boundary above. Each entry's reason records the renewal.
 - **Trixie libzstd and shadow:** 12 new medium entries cover DSA-6657-1 and DEBIAN-CVE-2026-124851 (libzstd), and DSA-6661-1 and DEBIAN-CVE-2026-135901 (shadow). Each advisory is recorded in `Dockerfile` (backend-build), `Dockerfile.dev` and `frontend/Dockerfile`. Review is due by **2026-12-15**, and the entries are tracked in [#187](https://github.com/felixgeelhaar/ghostline/issues/187), which replaces #174–#185. Every stage installs `+deb13u1` and its build fails without it. Only `Dockerfile` builds the production image, which is `FROM scratch`. The two development images run as built under Compose, so for them the mitigation is the installed fix alone. The entries record that the base digest still carries the advisories, not that the base is fixed. Remove them when a newer base digest ships the fix.
-- **picomatch** (GHSA-fc5q-39xc-vjpf): Nox 1.70.0 no longer reports this finding, so its entry matches nothing. It is removed together with the CI Nox upgrade, because CI's older Nox may still match it.
+- **picomatch** (GHSA-fc5q-39xc-vjpf): Nox 1.70.0 no longer reports this finding, so its entry matches nothing. It was removed together with the CI upgrade to Nox 1.70.0, because CI's older Nox might still have matched it. The two IAC-294 emptyDir false positives, which were to go once CI ran Nox 1.69.0 or later, were removed in the same change.
 
 After this change, a tracked `nox` 1.70.0 scan reports no medium, high or critical finding outside the baseline.
 
@@ -87,7 +87,7 @@ After this change, a tracked `nox` 1.70.0 scan reports no medium, high or critic
 
 The original four OpenSSL fingerprints and the three added on 2026-11-17 are baselined in `.nox/baseline.json`; the OpenSSL entries, with the three added on 2026-11-24, are renewed through 2026-12-15. Nox baselines do not expire automatically. The maintainer must review this record and issue #45 by the review date, remove the nine Node OpenSSL baseline entries as soon as a supported runtime with OpenSSL 3.5.10 or later is available, and seek a new explicit decision before extending the exception. OpenSSL findings in the production builder are not baselined.
 
-The exception does not cover findings other than the nine OpenSSL entries, the picomatch entry and the 12 trixie libzstd/shadow entries (2026-11-30 amendment); the former Alpine zlib and OpenSSL entries were removed on 2026-11-29 (see that amendment). Keep Nox and Warden enabled and preserve the scan output with the release evidence.
+The exception does not cover findings other than the nine OpenSSL entries and the 12 trixie libzstd/shadow entries (2026-11-30 amendment); the former Alpine zlib and OpenSSL entries were removed on 2026-11-29 (see that amendment). Keep Nox and Warden enabled and preserve the scan output with the release evidence.
 
 ## Exit criteria
 

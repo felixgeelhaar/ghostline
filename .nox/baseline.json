@@ -50,14 +50,6 @@
       "created_at": "2026-11-17T20:22:48.485532Z"
     },
     {
-      "fingerprint": "7bfac57a77d7f0d83c2bb31b2c0bbf1b8dde061a0c1b5152318becb5fa1176b5",
-      "rule_id": "VULN-001",
-      "file_path": "frontend/package-lock.json",
-      "severity": "high",
-      "reason": "Exception approved by the maintainer on 2026-11-17 (https://github.com/felixgeelhaar/ghostline/issues/45#issuecomment-6960376515); review by 2026-11-20. GHSA-fc5q-39xc-vjpf (ReDoS through repeated extglobs) affects picomatch <= 4.0.7 and no patched release exists. picomatch is a build- and dev-time dependency of vite, vitest, tinyglobby, fdir and @vue/language-core; it matches glob patterns from repository configuration, not request input, and is not part of the built frontend bundle. Reachability with attacker-controlled patterns is not established. This baseline records accepted interim risk and is not evidence the finding is fixed; remove it when a patched picomatch is available and the lockfile is updated. Renewed through 2026-12-01 by the maintainer on 2026-11-24: npm still lists 4.0.7 as the newest picomatch release.",
-      "created_at": "2026-11-17T20:22:48.485532Z"
-    },
-    {
       "fingerprint": "467016718eafce00cd231a402e18bcf976555fe4fd421a4a9e794aed224a1b91",
       "rule_id": "AI-038",
       "file_path": "README.md",
@@ -95,22 +87,6 @@
       "file_path": "deploy/kubernetes/ghostline.yaml",
       "severity": "medium",
       "reason": "Deliberate: Ghostline keeps sessions, OAuth state, logout revocations and rate windows in process memory (docs/hosted-deployment.md, docs/cluster-deployment.md), so exactly one pod may run; a second replica would split sessions and rate limits. TestDeploymentKeepsTheSingleInstanceContract enforces replicas: 1. Remove when shared session storage exists. Maintainer decision 2026-11-22 on PR #107; review by 2026-12-22. Tracked in https://github.com/felixgeelhaar/ghostline/issues/124.",
-      "created_at": "2026-11-22T00:00:00Z"
-    },
-    {
-      "fingerprint": "826e6d6ab3ec7d6c0e72418fc1030ce64a8535ad2093708e44a6ad0dbfaea2c3",
-      "rule_id": "IAC-294",
-      "file_path": ".rollops/deploy-ghostline.yaml",
-      "severity": "medium",
-      "reason": "False positive in CI's pinned Nox 1.67.0: the emptyDir does set sizeLimit: 64Mi on the next line. Nox 1.69.0 does not report it (local scan, 2026-11-22). Remove when nox.yml moves to Nox >= 1.69.0. Maintainer decision 2026-11-22 on PR #107; review by 2026-12-22. Tracked in https://github.com/felixgeelhaar/ghostline/issues/124.",
-      "created_at": "2026-11-22T00:00:00Z"
-    },
-    {
-      "fingerprint": "c8adc8fe0bbd24a73feac1360baf2174c5c597a508c4c8fb4abebf6c6752d082",
-      "rule_id": "IAC-294",
-      "file_path": "deploy/kubernetes/ghostline.yaml",
-      "severity": "medium",
-      "reason": "False positive in CI's pinned Nox 1.67.0: the emptyDir does set sizeLimit: 64Mi on the next line. Nox 1.69.0 does not report it (local scan, 2026-11-22). Remove when nox.yml moves to Nox >= 1.69.0. Maintainer decision 2026-11-22 on PR #107; review by 2026-12-22. Tracked in https://github.com/felixgeelhaar/ghostline/issues/124.",
       "created_at": "2026-11-22T00:00:00Z"
     },
     {
