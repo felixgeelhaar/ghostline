@@ -238,7 +238,7 @@
       "rule_id": "VULN-001",
       "file_path": "Dockerfile",
       "severity": "medium",
-      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package. This is a build stage of the production image: it installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch, so no OS package from this stage reaches it. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
       "created_at": "2026-11-30T06:31:08Z"
     },
     {
@@ -246,7 +246,7 @@
       "rule_id": "VULN-001",
       "file_path": "Dockerfile.dev",
       "severity": "medium",
-      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package. This is a local development image that Compose runs directly, so FROM scratch does not apply: the mitigation is that the image installs the +deb13u1 fix and its build fails without it. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
       "created_at": "2026-11-30T06:31:08Z"
     },
     {
@@ -254,7 +254,7 @@
       "rule_id": "VULN-001",
       "file_path": "Dockerfile",
       "severity": "medium",
-      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package. This is a build stage of the production image: it installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch, so no OS package from this stage reaches it. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
       "created_at": "2026-11-30T06:31:08Z"
     },
     {
@@ -262,7 +262,7 @@
       "rule_id": "VULN-001",
       "file_path": "Dockerfile",
       "severity": "medium",
-      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package. This is a build stage of the production image: it installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch, so no OS package from this stage reaches it. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
       "created_at": "2026-11-30T06:31:08Z"
     },
     {
@@ -270,7 +270,7 @@
       "rule_id": "VULN-001",
       "file_path": "Dockerfile.dev",
       "severity": "medium",
-      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package. This is a local development image that Compose runs directly, so FROM scratch does not apply: the mitigation is that the image installs the +deb13u1 fix and its build fails without it. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
       "created_at": "2026-11-30T06:31:08Z"
     },
     {
@@ -278,7 +278,7 @@
       "rule_id": "VULN-001",
       "file_path": "frontend/Dockerfile",
       "severity": "medium",
-      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package. This is a local development image that Compose runs directly, so FROM scratch does not apply: the mitigation is that the image installs the +deb13u1 fix and its build fails without it. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
       "created_at": "2026-11-30T06:31:08Z"
     },
     {
@@ -286,7 +286,7 @@
       "rule_id": "VULN-001",
       "file_path": "Dockerfile",
       "severity": "medium",
-      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package. This is a build stage of the production image: it installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch, so no OS package from this stage reaches it. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
       "created_at": "2026-11-30T06:31:08Z"
     },
     {
@@ -294,7 +294,7 @@
       "rule_id": "VULN-001",
       "file_path": "frontend/Dockerfile",
       "severity": "medium",
-      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package. This is a local development image that Compose runs directly, so FROM scratch does not apply: the mitigation is that the image installs the +deb13u1 fix and its build fails without it. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
       "created_at": "2026-11-30T06:31:08Z"
     },
     {
@@ -302,7 +302,7 @@
       "rule_id": "VULN-001",
       "file_path": "Dockerfile.dev",
       "severity": "medium",
-      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package. This is a local development image that Compose runs directly, so FROM scratch does not apply: the mitigation is that the image installs the +deb13u1 fix and its build fails without it. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
       "created_at": "2026-11-30T06:31:08Z"
     },
     {
@@ -310,7 +310,7 @@
       "rule_id": "VULN-001",
       "file_path": "frontend/Dockerfile",
       "severity": "medium",
-      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package. This is a local development image that Compose runs directly, so FROM scratch does not apply: the mitigation is that the image installs the +deb13u1 fix and its build fails without it. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
       "created_at": "2026-11-30T06:31:08Z"
     },
     {
@@ -318,7 +318,7 @@
       "rule_id": "VULN-001",
       "file_path": "Dockerfile.dev",
       "severity": "medium",
-      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package. This is a local development image that Compose runs directly, so FROM scratch does not apply: the mitigation is that the image installs the +deb13u1 fix and its build fails without it. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
       "created_at": "2026-11-30T06:31:08Z"
     },
     {
@@ -326,7 +326,7 @@
       "rule_id": "VULN-001",
       "file_path": "frontend/Dockerfile",
       "severity": "medium",
-      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package. This is a local development image that Compose runs directly, so FROM scratch does not apply: the mitigation is that the image installs the +deb13u1 fix and its build fails without it. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
       "created_at": "2026-11-30T06:31:08Z"
     }
   ]

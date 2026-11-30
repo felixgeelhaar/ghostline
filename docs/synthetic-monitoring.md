@@ -31,7 +31,7 @@ gh workflow run monitor.yml -R felixgeelhaar/ghostline -f expect_app="Ghostline 
 
 That run fails at the last step and raises the alert. A manual run with the default `Ghostline`, or the next scheduled run, closes it.
 
-The check job runs in the `monitor` environment, which deploys only from protected branches. A manual run can therefore only check the code on `main`, and GitHub refuses a run dispatched from any other branch.
+Both jobs run in the `monitor` environment, which deploys only from protected branches. A manual run can therefore only check the code on `main`. GitHub refuses a run dispatched from any other branch, and that run neither raises nor closes the alert.
 
 ## First response
 
