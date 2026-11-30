@@ -589,3 +589,87 @@ describe('structured Qodo review presentation', () => {
     expect(host.textContent).not.toContain('NO REVIEW-RUN LINK RETURNED FOR THIS FINDING')
   })
 })
+
+describe('structured Qodo finding review loop', () => {
+  it('shows the later runs Qodo recorded, whether the head was reviewed, and the next action per finding', async () => {
+    host = document.createElement('div')
+    document.body.append(host)
+    app = createApp(StructuredQodoReview, {
+      review: {
+        availability: 'available',
+        source: 'Qodo',
+        reviewSession: { status: 'completed', commitSha: currentSha },
+        findings: [
+          { id: 'finding-open', title: 'Bound retries', attributionStatus: 'pending', gitSha: reviewedSha, reviewRunId: 'run-1' },
+          { id: 'finding-done', title: 'Escape output', attributionStatus: 'implemented', gitSha: reviewedSha },
+        ],
+        reviewRuns: [
+          { id: 'run-2', status: 'completed', commitSha: currentSha, startedAt: '2026-11-12T10:00:00Z' },
+          { id: 'run-1', status: 'completed', commitSha: reviewedSha, startedAt: '2026-11-12T09:00:00Z' },
+        ],
+      } satisfies QodoStructuredReview,
+      pullRequestUrl: 'https://github.com/acme/payments/pull/42',
+      headSha: currentSha,
+    })
+    app.mount(host)
+    await nextTick()
+
+    const openLoop = host.querySelector('[aria-label="Qodo review loop for finding finding-open"]')?.textContent ?? ''
+    expect(openLoop).toContain(`LATER QODO RUN run-2 · COMPLETED · REVISION ${currentSha.slice(0, 7)} · QODO DID NOT LINK IT TO THIS FINDING`)
+    expect(openLoop).toContain('QODO COMPLETED RUN run-2 ON THE PR HEAD')
+    expect(openLoop).toContain('NOW · QODO STATUS PENDING')
+    expect(openLoop).toContain('NEXT Qodo completed run run-2 on the head, but did not link that run to this finding')
+
+    const doneLoop = host.querySelector('[aria-label="Qodo review loop for finding finding-done"]')?.textContent ?? ''
+    expect(doneLoop).toContain('NO LINKED RUN · LATER RUNS CANNOT BE PLACED')
+    expect(doneLoop).toContain('not a verified fix')
+  })
+})
+
+describe('structured Qodo finding review loop with unplaced runs', () => {
+  it('does not claim no later run when a run without a start time could be later', async () => {
+    host = document.createElement('div')
+    document.body.append(host)
+    app = createApp(StructuredQodoReview, {
+      review: {
+        availability: 'available', source: 'Qodo', reviewSession: null,
+        findings: [{ id: 'finding-open', title: 'Bound retries', attributionStatus: 'pending', gitSha: reviewedSha, reviewRunId: 'run-1' }],
+        reviewRuns: [
+          { id: 'run-1', status: 'completed', commitSha: reviewedSha, startedAt: '2026-11-12T09:00:00Z' },
+          { id: 'run-x', status: 'completed', commitSha: currentSha },
+        ],
+      } satisfies QodoStructuredReview,
+      pullRequestUrl: 'https://github.com/acme/payments/pull/42',
+      headSha: currentSha,
+    })
+    app.mount(host)
+    await nextTick()
+
+    const loop = host.querySelector('[aria-label="Qodo review loop for finding finding-open"]')?.textContent ?? ''
+    expect(loop).not.toContain('QODO RECORDED NO LATER RUN')
+    expect(loop).toContain('NO LATER RUN WITH A START TIME')
+    expect(loop).toContain('1 OTHER RUN WITHOUT A START TIME · NOT PLACED')
+  })
+})
+
+describe('structured Qodo finding review loop without a comparable head', () => {
+  it('does not claim the head has no completed run when the head is not a full SHA', async () => {
+    host = document.createElement('div')
+    document.body.append(host)
+    app = createApp(StructuredQodoReview, {
+      review: {
+        availability: 'available', source: 'Qodo', reviewSession: null,
+        findings: [{ id: 'finding-open', title: 'Bound retries', attributionStatus: 'pending', gitSha: reviewedSha }],
+        reviewRuns: [],
+      } satisfies QodoStructuredReview,
+      pullRequestUrl: 'https://github.com/acme/payments/pull/42',
+      headSha: 'abc1234',
+    })
+    app.mount(host)
+    await nextTick()
+
+    const loop = host.querySelector('[aria-label="Qodo review loop for finding finding-open"]')?.textContent ?? ''
+    expect(loop).not.toContain('NO COMPLETED QODO RUN RECORDED ON THE PR HEAD')
+    expect(loop).toContain('PR HEAD UNKNOWN · RUNS CANNOT BE COMPARED WITH IT')
+  })
+})
