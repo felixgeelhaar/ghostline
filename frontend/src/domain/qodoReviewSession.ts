@@ -157,6 +157,19 @@ export function findingLifecycleStatus(finding: QodoManagedFinding): string {
   return attributionStatus || legacyStatus
 }
 
+export type FindingStatusClass = 'open' | 'implemented' | 'dismissed' | 'closed' | 'unclassified'
+
+// Groups Qodo's reported lifecycle status. The class names Qodo's attribution,
+// not Ghostline's verdict on whether the finding was fixed.
+export function findingStatusClass(finding: QodoManagedFinding): FindingStatusClass {
+  const status = findingLifecycleStatus(finding)
+  if (status === 'open' || openAttributionStatuses.has(status)) return 'open'
+  if (status === 'implemented' || status === 'full_implementation') return 'implemented'
+  if (status === 'dismissed') return 'dismissed'
+  if (closedAttributionStatuses.has(status)) return 'closed'
+  return 'unclassified'
+}
+
 function staleFindingDetail(staleFindingCount: number, review: QodoStructuredReview, headSha: string): string {
   if (staleFindingCount === 0) return ''
   const staleFinding = review.findings.find((finding) => findingRevisionFreshness(finding, headSha) === 'stale')!
