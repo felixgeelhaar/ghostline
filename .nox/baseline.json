@@ -6,7 +6,7 @@
       "rule_id": "VULN-001",
       "file_path": "frontend/Dockerfile",
       "severity": "medium",
-      "reason": "Temporary maintainer-approved release exception through 2026-11-20; review by this date, and remove the baseline as soon as a supported Node runtime ships OpenSSL 3.5.10+. Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. Nox confirmed four OpenSSL 3.5.9 advisories in the pinned Node image; vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the findings are fixed. Renewed through 2026-12-01 by the maintainer on 2026-11-24 (no Node 22.23.5, 24.22.3 or 26.13.1 image ships OpenSSL 3.5.10 yet); remove when the base image ships OpenSSL 3.5.10+.",
+      "reason": "Temporary maintainer-approved release exception through 2026-11-20; review by this date, and remove the baseline as soon as a supported Node runtime ships OpenSSL 3.5.10+. Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. Nox confirmed four OpenSSL 3.5.9 advisories in the pinned Node image; vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the findings are fixed. Renewed through 2026-12-01 by the maintainer on 2026-11-24 (no Node 22.23.5, 24.22.3 or 26.13.1 image ships OpenSSL 3.5.10 yet); remove when the base image ships OpenSSL 3.5.10+. Renewed through 2026-12-15 by the maintainer on 2026-11-30: Node 24.22.3 and 26.13.1, the newest releases, still bundle OpenSSL 3.5.9.",
       "created_at": "2026-11-13T20:14:12.127752Z"
     },
     {
@@ -14,7 +14,7 @@
       "rule_id": "VULN-001",
       "file_path": "frontend/Dockerfile",
       "severity": "medium",
-      "reason": "Temporary maintainer-approved release exception through 2026-11-20; review by this date, and remove the baseline as soon as a supported Node runtime ships OpenSSL 3.5.10+. Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. Nox confirmed four OpenSSL 3.5.9 advisories in the pinned Node image; vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the findings are fixed. Renewed through 2026-12-01 by the maintainer on 2026-11-24 (no Node 22.23.5, 24.22.3 or 26.13.1 image ships OpenSSL 3.5.10 yet); remove when the base image ships OpenSSL 3.5.10+.",
+      "reason": "Temporary maintainer-approved release exception through 2026-11-20; review by this date, and remove the baseline as soon as a supported Node runtime ships OpenSSL 3.5.10+. Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. Nox confirmed four OpenSSL 3.5.9 advisories in the pinned Node image; vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the findings are fixed. Renewed through 2026-12-01 by the maintainer on 2026-11-24 (no Node 22.23.5, 24.22.3 or 26.13.1 image ships OpenSSL 3.5.10 yet); remove when the base image ships OpenSSL 3.5.10+. Renewed through 2026-12-15 by the maintainer on 2026-11-30: Node 24.22.3 and 26.13.1, the newest releases, still bundle OpenSSL 3.5.9.",
       "created_at": "2026-11-13T20:14:12.127752Z"
     },
     {
@@ -22,7 +22,7 @@
       "rule_id": "VULN-001",
       "file_path": "frontend/Dockerfile",
       "severity": "medium",
-      "reason": "Temporary maintainer-approved release exception through 2026-11-20; review by this date, and remove the baseline as soon as a supported Node runtime ships OpenSSL 3.5.10+. Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. Nox confirmed four OpenSSL 3.5.9 advisories in the pinned Node image; vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the findings are fixed. Renewed through 2026-12-01 by the maintainer on 2026-11-24 (no Node 22.23.5, 24.22.3 or 26.13.1 image ships OpenSSL 3.5.10 yet); remove when the base image ships OpenSSL 3.5.10+.",
+      "reason": "Temporary maintainer-approved release exception through 2026-11-20; review by this date, and remove the baseline as soon as a supported Node runtime ships OpenSSL 3.5.10+. Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. Nox confirmed four OpenSSL 3.5.9 advisories in the pinned Node image; vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the findings are fixed. Renewed through 2026-12-01 by the maintainer on 2026-11-24 (no Node 22.23.5, 24.22.3 or 26.13.1 image ships OpenSSL 3.5.10 yet); remove when the base image ships OpenSSL 3.5.10+. Renewed through 2026-12-15 by the maintainer on 2026-11-30: Node 24.22.3 and 26.13.1, the newest releases, still bundle OpenSSL 3.5.9.",
       "created_at": "2026-11-13T20:14:12.127752Z"
     },
     {
@@ -30,7 +30,7 @@
       "rule_id": "VULN-001",
       "file_path": "frontend/Dockerfile",
       "severity": "medium",
-      "reason": "Temporary maintainer-approved release exception through 2026-11-20; review by this date, and remove the baseline as soon as a supported Node runtime ships OpenSSL 3.5.10+. Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. Nox confirmed four OpenSSL 3.5.9 advisories in the pinned Node image; vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the findings are fixed. Renewed through 2026-12-01 by the maintainer on 2026-11-24 (no Node 22.23.5, 24.22.3 or 26.13.1 image ships OpenSSL 3.5.10 yet); remove when the base image ships OpenSSL 3.5.10+.",
+      "reason": "Temporary maintainer-approved release exception through 2026-11-20; review by this date, and remove the baseline as soon as a supported Node runtime ships OpenSSL 3.5.10+. Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. Nox confirmed four OpenSSL 3.5.9 advisories in the pinned Node image; vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the findings are fixed. Renewed through 2026-12-01 by the maintainer on 2026-11-24 (no Node 22.23.5, 24.22.3 or 26.13.1 image ships OpenSSL 3.5.10 yet); remove when the base image ships OpenSSL 3.5.10+. Renewed through 2026-12-15 by the maintainer on 2026-11-30: Node 24.22.3 and 26.13.1, the newest releases, still bundle OpenSSL 3.5.9.",
       "created_at": "2026-11-13T20:14:12.127752Z"
     },
     {
@@ -38,7 +38,7 @@
       "rule_id": "VULN-001",
       "file_path": "frontend/Dockerfile",
       "severity": "high",
-      "reason": "Temporary release exception through 2026-11-20, approved by the maintainer on 2026-11-17 (https://github.com/felixgeelhaar/ghostline/issues/45#issuecomment-6960376515), extending the existing exception for OpenSSL 3.5.9 in the pinned Node image to two advisories Nox reported on 2026-11-17 (CVE-2026-124709, CVE-2026-35190). Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. No supported Node release (22.23.5, 24.22.3, 26.13.1) and no Alpine v3.24 libssl3 package ships OpenSSL 3.5.10 as of 2026-11-17. Vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the findings are fixed; remove it when the base image ships OpenSSL 3.5.10+. Renewed through 2026-12-01 by the maintainer on 2026-11-24 (no Node 22.23.5, 24.22.3 or 26.13.1 image ships OpenSSL 3.5.10 yet); remove when the base image ships OpenSSL 3.5.10+.",
+      "reason": "Temporary release exception through 2026-11-20, approved by the maintainer on 2026-11-17 (https://github.com/felixgeelhaar/ghostline/issues/45#issuecomment-6960376515), extending the existing exception for OpenSSL 3.5.9 in the pinned Node image to two advisories Nox reported on 2026-11-17 (CVE-2026-124709, CVE-2026-35190). Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. No supported Node release (22.23.5, 24.22.3, 26.13.1) and no Alpine v3.24 libssl3 package ships OpenSSL 3.5.10 as of 2026-11-17. Vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the findings are fixed; remove it when the base image ships OpenSSL 3.5.10+. Renewed through 2026-12-01 by the maintainer on 2026-11-24 (no Node 22.23.5, 24.22.3 or 26.13.1 image ships OpenSSL 3.5.10 yet); remove when the base image ships OpenSSL 3.5.10+. Renewed through 2026-12-15 by the maintainer on 2026-11-30: Node 24.22.3 and 26.13.1, the newest releases, still bundle OpenSSL 3.5.9.",
       "created_at": "2026-11-17T20:22:48.485532Z"
     },
     {
@@ -46,7 +46,7 @@
       "rule_id": "VULN-001",
       "file_path": "frontend/Dockerfile",
       "severity": "medium",
-      "reason": "Temporary release exception through 2026-11-20, approved by the maintainer on 2026-11-17 (https://github.com/felixgeelhaar/ghostline/issues/45#issuecomment-6960376515), extending the existing exception for OpenSSL 3.5.9 in the pinned Node image to two advisories Nox reported on 2026-11-17 (CVE-2026-124709, CVE-2026-35190). Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. No supported Node release (22.23.5, 24.22.3, 26.13.1) and no Alpine v3.24 libssl3 package ships OpenSSL 3.5.10 as of 2026-11-17. Vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the findings are fixed; remove it when the base image ships OpenSSL 3.5.10+. Renewed through 2026-12-01 by the maintainer on 2026-11-24 (no Node 22.23.5, 24.22.3 or 26.13.1 image ships OpenSSL 3.5.10 yet); remove when the base image ships OpenSSL 3.5.10+.",
+      "reason": "Temporary release exception through 2026-11-20, approved by the maintainer on 2026-11-17 (https://github.com/felixgeelhaar/ghostline/issues/45#issuecomment-6960376515), extending the existing exception for OpenSSL 3.5.9 in the pinned Node image to two advisories Nox reported on 2026-11-17 (CVE-2026-124709, CVE-2026-35190). Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. No supported Node release (22.23.5, 24.22.3, 26.13.1) and no Alpine v3.24 libssl3 package ships OpenSSL 3.5.10 as of 2026-11-17. Vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the findings are fixed; remove it when the base image ships OpenSSL 3.5.10+. Renewed through 2026-12-01 by the maintainer on 2026-11-24 (no Node 22.23.5, 24.22.3 or 26.13.1 image ships OpenSSL 3.5.10 yet); remove when the base image ships OpenSSL 3.5.10+. Renewed through 2026-12-15 by the maintainer on 2026-11-30: Node 24.22.3 and 26.13.1, the newest releases, still bundle OpenSSL 3.5.9.",
       "created_at": "2026-11-17T20:22:48.485532Z"
     },
     {
@@ -214,7 +214,7 @@
       "rule_id": "VULN-001",
       "file_path": "frontend/Dockerfile",
       "severity": "high",
-      "reason": "Temporary release exception through 2026-12-01, approved by the maintainer on 2026-11-24, extending the OpenSSL 3.5.9 exception for the pinned Node image to CVE-2026-121482, which Nox reported on 2026-11-24. Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. No supported Node release (22.23.5, 24.22.3, 26.13.1) ships OpenSSL 3.5.10 as of 2026-11-24. In the production Dockerfile, Node runs only in the frontend-build stage and the runtime image is FROM scratch; frontend/Dockerfile is the local Compose development image. Vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the finding is fixed; remove it when the base image ships OpenSSL 3.5.10+.",
+      "reason": "Temporary release exception through 2026-12-01, approved by the maintainer on 2026-11-24, extending the OpenSSL 3.5.9 exception for the pinned Node image to CVE-2026-121482, which Nox reported on 2026-11-24. Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. No supported Node release (22.23.5, 24.22.3, 26.13.1) ships OpenSSL 3.5.10 as of 2026-11-24. In the production Dockerfile, Node runs only in the frontend-build stage and the runtime image is FROM scratch; frontend/Dockerfile is the local Compose development image. Vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the finding is fixed; remove it when the base image ships OpenSSL 3.5.10+. Renewed through 2026-12-15 by the maintainer on 2026-11-30: Node 24.22.3 and 26.13.1, the newest releases, still bundle OpenSSL 3.5.9.",
       "created_at": "2026-11-24T00:00:00Z"
     },
     {
@@ -222,7 +222,7 @@
       "rule_id": "VULN-001",
       "file_path": "frontend/Dockerfile",
       "severity": "high",
-      "reason": "Temporary release exception through 2026-12-01, approved by the maintainer on 2026-11-24, extending the OpenSSL 3.5.9 exception for the pinned Node image to CVE-2026-107494, which Nox reported on 2026-11-24. Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. No supported Node release (22.23.5, 24.22.3, 26.13.1) ships OpenSSL 3.5.10 as of 2026-11-24. In the production Dockerfile, Node runs only in the frontend-build stage and the runtime image is FROM scratch; frontend/Dockerfile is the local Compose development image. Vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the finding is fixed; remove it when the base image ships OpenSSL 3.5.10+.",
+      "reason": "Temporary release exception through 2026-12-01, approved by the maintainer on 2026-11-24, extending the OpenSSL 3.5.9 exception for the pinned Node image to CVE-2026-107494, which Nox reported on 2026-11-24. Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. No supported Node release (22.23.5, 24.22.3, 26.13.1) ships OpenSSL 3.5.10 as of 2026-11-24. In the production Dockerfile, Node runs only in the frontend-build stage and the runtime image is FROM scratch; frontend/Dockerfile is the local Compose development image. Vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the finding is fixed; remove it when the base image ships OpenSSL 3.5.10+. Renewed through 2026-12-15 by the maintainer on 2026-11-30: Node 24.22.3 and 26.13.1, the newest releases, still bundle OpenSSL 3.5.9.",
       "created_at": "2026-11-24T00:00:00Z"
     },
     {
@@ -230,8 +230,104 @@
       "rule_id": "VULN-001",
       "file_path": "frontend/Dockerfile",
       "severity": "medium",
-      "reason": "Temporary release exception through 2026-12-01, approved by the maintainer on 2026-11-24, extending the OpenSSL 3.5.9 exception for the pinned Node image to CVE-2026-84785, which Nox reported on 2026-11-24 (https://github.com/felixgeelhaar/ghostline/issues/145). Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. No supported Node release (22.23.5, 24.22.3, 26.13.1) ships OpenSSL 3.5.10 as of 2026-11-24. In the production Dockerfile, Node runs only in the frontend-build stage and the runtime image is FROM scratch; frontend/Dockerfile is the local Compose development image. Vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the finding is fixed; remove it when the base image ships OpenSSL 3.5.10+.",
+      "reason": "Temporary release exception through 2026-12-01, approved by the maintainer on 2026-11-24, extending the OpenSSL 3.5.9 exception for the pinned Node image to CVE-2026-84785, which Nox reported on 2026-11-24 (https://github.com/felixgeelhaar/ghostline/issues/145). Tracked in https://github.com/felixgeelhaar/ghostline/issues/45. No supported Node release (22.23.5, 24.22.3, 26.13.1) ships OpenSSL 3.5.10 as of 2026-11-24. In the production Dockerfile, Node runs only in the frontend-build stage and the runtime image is FROM scratch; frontend/Dockerfile is the local Compose development image. Vulnerable code reachability is undetermined. This baseline records accepted interim risk and is not evidence the finding is fixed; remove it when the base image ships OpenSSL 3.5.10+. Renewed through 2026-12-15 by the maintainer on 2026-11-30: Node 24.22.3 and 26.13.1, the newest releases, still bundle OpenSSL 3.5.9.",
       "created_at": "2026-11-24T00:00:00Z"
+    },
+    {
+      "fingerprint": "05cc141d2af299980bae2659f9d99de624babc91ad9632f3dbad63ed3a2de220",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile",
+      "severity": "medium",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "created_at": "2026-11-30T06:31:08Z"
+    },
+    {
+      "fingerprint": "4ca9551e7032837e5118f1e9b7066d10c408dc28c2b937a948faffffc52308aa",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile.dev",
+      "severity": "medium",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "created_at": "2026-11-30T06:31:08Z"
+    },
+    {
+      "fingerprint": "678ac4a57ecf7348ce54c86c89eafb4391bc1be84e7218a9ab2d7c10d8f86794",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile",
+      "severity": "medium",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "created_at": "2026-11-30T06:31:08Z"
+    },
+    {
+      "fingerprint": "86adef36d1a5c8fe3716e25bdb970722f1e2ac4fb176017aa8df2a7d4d0ae77c",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile",
+      "severity": "medium",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "created_at": "2026-11-30T06:31:08Z"
+    },
+    {
+      "fingerprint": "8f27d75fdba04e847f02f6deb1ec6d77215c745b9007f705a5315be2b51086c1",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile.dev",
+      "severity": "medium",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "created_at": "2026-11-30T06:31:08Z"
+    },
+    {
+      "fingerprint": "9312256c4091ed32c3baa2b3ef4bfb1709419f62ac6d553f748a5018cf303287",
+      "rule_id": "VULN-001",
+      "file_path": "frontend/Dockerfile",
+      "severity": "medium",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "created_at": "2026-11-30T06:31:08Z"
+    },
+    {
+      "fingerprint": "9a4c2ffc2a3eca254bfbc7f4e98d93857b721d5f08e91af9c70bfd125d5e895e",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile",
+      "severity": "medium",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "created_at": "2026-11-30T06:31:08Z"
+    },
+    {
+      "fingerprint": "c3b8dfe7576be9db95eeafcb4ca47106e39174ff25be043a68053835748f22bf",
+      "rule_id": "VULN-001",
+      "file_path": "frontend/Dockerfile",
+      "severity": "medium",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "created_at": "2026-11-30T06:31:08Z"
+    },
+    {
+      "fingerprint": "c899eeff0403f12e30d0b0a23dc22851fc63c4df52eaffc53578e3778d8f4b38",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile.dev",
+      "severity": "medium",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "created_at": "2026-11-30T06:31:08Z"
+    },
+    {
+      "fingerprint": "e83c79e5f62dc3f14f3ed11a4028f995cd0e23d0c3227ebd162cc199a109600d",
+      "rule_id": "VULN-001",
+      "file_path": "frontend/Dockerfile",
+      "severity": "medium",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "created_at": "2026-11-30T06:31:08Z"
+    },
+    {
+      "fingerprint": "e855b59c39a172ede91ce2d5761c33468478dc5bd13310347ccc4c1be784b46e",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile.dev",
+      "severity": "medium",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "created_at": "2026-11-30T06:31:08Z"
+    },
+    {
+      "fingerprint": "f52fa42b8e1ea56ef795ea789ce45e8208465dcf2a90455f5e0692d979adaeb3",
+      "rule_id": "VULN-001",
+      "file_path": "frontend/Dockerfile",
+      "severity": "medium",
+      "reason": "Maintainer-approved exception on 2026-11-30, review by 2026-12-15; tracked in https://github.com/felixgeelhaar/ghostline/issues/187. Nox inventories the FROM digest, which ships the affected package; every stage installs the +deb13u1 fix and the build fails without it, and the shipped image is FROM scratch. Remove when a newer base digest ships the fix. This records accepted risk in the base digest, not that the base is fixed.",
+      "created_at": "2026-11-30T06:31:08Z"
     }
   ]
 }

@@ -30,6 +30,9 @@ jobs:
   signin:
     name: Signed-out journey
     runs-on: ubuntu-latest
+    # The `monitor` environment deploys only from protected branches, so a
+    # manual run (including a controlled failure) can only check main's code.
+    environment: monitor
     timeout-minutes: 5
     outputs:
       excerpt: ${{ steps.record.outputs.excerpt }}
