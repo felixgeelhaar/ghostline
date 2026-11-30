@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { findingReviewLoop, type FindingReviewLoop } from '../domain/qodoFindingLoop'
+import { findingReviewLoop, type FindingReviewLoop, type LaterRunsClaim } from '../domain/qodoFindingLoop'
 import { findingLifecycleStatus, findingRevisionFreshness, qodoCitationURL, qodoRevisionURL, reviewAttentionSummary, reviewSessionFreshness, reviewRunForFinding, type FindingRevisionFreshness, type QodoStructuredReview } from '../domain/qodoReviewSession'
 
 const props = defineProps<{ review: QodoStructuredReview; pullRequestUrl: string; headSha: string }>()
@@ -16,15 +16,12 @@ const findingRevisionStateLabel = (state: FindingRevisionFreshness): string => f
 const attention = computed(() => reviewAttentionSummary(props.review, props.headSha))
 const loops = computed(() => new Map(props.review.findings.map((finding) => [finding.id, findingReviewLoop(finding, props.review, props.headSha)])))
 const loopFor = (id: string): FindingReviewLoop => loops.value.get(id)!
-const laterRunsNotes: Record<FindingReviewLoop['laterRunsBasis'], string> = {
-  ordered: 'QODO RECORDED NO LATER RUN',
+const laterRunsNotes: Record<Exclude<LaterRunsClaim, 'listed'>, string> = {
+  'none-later': 'QODO RECORDED NO LATER RUN',
+  'none-later-among-timed': 'NO LATER RUN WITH A START TIME',
   'no-linked-run': 'NO LINKED RUN · LATER RUNS CANNOT BE PLACED',
+  'linked-run-details-missing': 'LINKED RUN DETAILS NOT RETURNED · LATER RUNS CANNOT BE PLACED',
   'linked-run-time-missing': 'LINKED RUN HAS NO START TIME · LATER RUNS CANNOT BE PLACED',
-}
-// Runs without a readable start time could be later, so "none" is claimed only when every run was placed.
-function laterRunsNote(loop: FindingReviewLoop): string {
-  if (loop.laterRunsBasis === 'ordered' && loop.unplacedRunCount > 0) return 'NO LATER RUN WITH A START TIME'
-  return laterRunsNotes[loop.laterRunsBasis]
 }
 function reviewRunStatus(run: { status?: string } | undefined): string {
   return run?.status?.trim() || 'STATUS NOT RETURNED'
@@ -86,9 +83,9 @@ function reviewRunStatus(run: { status?: string } | undefined): string {
             <p class="qodo-finding-loop-title">REVIEW LOOP · FROM QODO’S DATA</p>
             <ol>
               <li v-for="run in loopFor(finding.id).laterRuns" :key="`${finding.id}:later:${run.id}`">LATER QODO RUN {{ run.id }} · {{ reviewRunStatus(run).toUpperCase() }} · <span v-if="run.commitSha">REVISION {{ run.commitSha.slice(0, 7) }}</span><span v-else>REVISION NOT RETURNED</span> · QODO DID NOT LINK IT TO THIS FINDING</li>
-              <li v-if="loopFor(finding.id).laterRuns.length === 0">{{ laterRunsNote(loopFor(finding.id)) }}</li>
+              <li v-if="loopFor(finding.id).laterRunsClaim !== 'listed'">{{ laterRunsNotes[loopFor(finding.id).laterRunsClaim as Exclude<LaterRunsClaim, 'listed'>] }}</li>
               <li v-if="loopFor(finding.id).unplacedRunCount > 0">{{ loopFor(finding.id).unplacedRunCount }} OTHER RUN{{ loopFor(finding.id).unplacedRunCount === 1 ? '' : 'S' }} WITHOUT A START TIME · NOT PLACED</li>
-              <li v-if="loopFor(finding.id).headRun">QODO COMPLETED RUN {{ loopFor(finding.id).headRun?.id }} ON THE PR HEAD</li>
+              <li v-if="loopFor(finding.id).headRun">QODO COMPLETED RUN {{ loopFor(finding.id).headRun?.id }} ON THE PR HEAD<span v-if="loopFor(finding.id).headRunIsLinked"> · THE RUN QODO LINKED TO THIS FINDING</span></li>
               <li v-else-if="loopFor(finding.id).headComparable">NO COMPLETED QODO RUN RECORDED ON THE PR HEAD</li>
               <li v-else>PR HEAD UNKNOWN · RUNS CANNOT BE COMPARED WITH IT</li>
               <li>NOW · QODO STATUS {{ loopFor(finding.id).status ? loopFor(finding.id).status.toUpperCase() : 'NOT RETURNED' }}</li>

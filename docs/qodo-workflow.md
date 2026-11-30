@@ -164,10 +164,11 @@ data. The loop lists the runs Qodo recorded that started after the run Qodo
 linked to the finding, ordered by Qodo's start times. Qodo did not link those
 runs to the finding, so they are labeled as context, not as a repair or a
 re-review of it. A later run is never shown as having resolved the finding. When
-Qodo linked no run, or the linked run has no start time, Ghostline does not
-place other runs before or after the finding; runs without a readable start time
+Qodo linked no run, returned a run ID without that run's details, or gave the
+linked run no start time, Ghostline does not place other runs before or after
+the finding, and says which of these applies; runs without a readable start time
 are counted, not ordered. The loop also says whether Qodo reports a completed
-run on the imported head (without treating that run as a re-check of the finding, since Qodo did not link it), shows Qodo's current status, and names one next action
+run on the imported head (it notes when that run is the one Qodo linked to the finding; a head run Qodo did not link is not treated as a re-check of it), shows Qodo's current status, and names one next action
 for that finding: fix or dismiss an open finding on the head, check whether an
 open finding raised on an older revision still applies, confirm a missing
 finding revision, or read the cited change behind an `implemented` or

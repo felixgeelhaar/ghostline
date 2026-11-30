@@ -24,7 +24,7 @@ describe('a Qodo finding review loop', () => {
 
     expect(loop.raised).toEqual({ revision: shaA, freshness: 'stale', runId: 'run-1', run: review.reviewRuns[1] })
     expect(loop.laterRuns.map((run) => run.id)).toEqual(['run-2', 'run-3'])
-    expect(loop.laterRunsBasis).toBe('ordered')
+    expect(loop.laterRunsClaim).toBe('listed')
     expect(loop.headRun?.id).toBe('run-3')
   })
 
@@ -38,7 +38,7 @@ describe('a Qodo finding review loop', () => {
     const loop = findingReviewLoop(review.findings[0]!, review, shaB)
 
     expect(loop.laterRuns).toEqual([])
-    expect(loop.laterRunsBasis).toBe('linked-run-time-missing')
+    expect(loop.laterRunsClaim).toBe('linked-run-time-missing')
   })
 
   it('does not place runs in time when Qodo linked no run to the finding', () => {
@@ -49,7 +49,7 @@ describe('a Qodo finding review loop', () => {
 
     expect(loop.raised).toEqual({ revision: shaA, freshness: 'stale', runId: undefined, run: undefined })
     expect(loop.laterRuns).toEqual([])
-    expect(loop.laterRunsBasis).toBe('no-linked-run')
+    expect(loop.laterRunsClaim).toBe('no-linked-run')
   })
 
   it('counts later candidate runs without a start time instead of ordering them', () => {
@@ -64,6 +64,43 @@ describe('a Qodo finding review loop', () => {
 
     expect(loop.laterRuns).toEqual([])
     expect(loop.unplacedRunCount).toBe(2)
+    expect(loop.laterRunsClaim).toBe('none-later-among-timed')
+  })
+
+  it('claims no later run only when every other run could be placed', () => {
+    const finding = { id: 'f-1', title: 'Guard replay', attributionStatus: 'pending', gitSha: shaA, reviewRunId: 'run-1' }
+    const review = reviewWith(finding, [
+      { id: 'run-1', status: 'completed', commitSha: shaA, startedAt: '2026-11-12T09:00:00Z' },
+      { id: 'run-0', status: 'completed', commitSha: shaA, startedAt: '2026-11-12T08:00:00Z' },
+    ])
+
+    expect(findingReviewLoop(review.findings[0]!, review, shaB).laterRunsClaim).toBe('none-later')
+  })
+
+  it('keeps a recorded run link whose run details Qodo did not return', () => {
+    const finding = { id: 'f-1', title: 'Guard replay', attributionStatus: 'pending', gitSha: shaA, reviewRunId: 'run-gone' }
+    const review = reviewWith(finding, [{ id: 'run-2', status: 'completed', commitSha: shaB, startedAt: '2026-11-12T10:00:00Z' }])
+
+    const loop = findingReviewLoop(review.findings[0]!, review, shaB)
+
+    expect(loop.raised.runId).toBe('run-gone')
+    expect(loop.laterRuns).toEqual([])
+    expect(loop.laterRunsClaim).toBe('linked-run-details-missing')
+  })
+
+  it('keeps the link when the finding run itself completed on the head', () => {
+    const finding = { id: 'f-1', title: 'Guard replay', attributionStatus: 'pending', gitSha: shaA, reviewRunId: 'run-h' }
+    const review = reviewWith(finding, [
+      { id: 'run-other', status: 'completed', commitSha: shaB, startedAt: '2026-11-12T08:00:00Z' },
+      { id: 'run-h', status: 'completed', commitSha: shaB, startedAt: '2026-11-12T09:00:00Z' },
+    ])
+
+    const loop = findingReviewLoop(review.findings[0]!, review, shaB)
+
+    expect(loop.headRun?.id).toBe('run-h')
+    expect(loop.headRunIsLinked).toBe(true)
+    expect(loop.nextAction).toContain('Qodo linked this finding to run run-h, which completed on the head, and still reports it open')
+    expect(loop.nextAction).not.toContain('did not link')
   })
 
   it('never takes the run revision as the finding revision', () => {
