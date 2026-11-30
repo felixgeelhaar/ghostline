@@ -62,6 +62,11 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         run: npm ci
+      # A dependency audit that does not depend on Nox: it reads the npm
+      # registry's advisories for the locked tree and blocks on high or
+      # critical, the same bar as the Nox gate. Lower severities are printed.
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
       - name: Test
         run: npm test
       - name: Build
