@@ -30,6 +30,9 @@ jobs:
   signin:
     name: Signed-out journey
     runs-on: ubuntu-latest
+    # The `monitor` environment deploys only from protected branches, so a
+    # manual run (including a controlled failure) can only check main's code.
+    environment: monitor
     timeout-minutes: 5
     outputs:
       excerpt: ${{ steps.record.outputs.excerpt }}
@@ -79,6 +82,9 @@ jobs:
     needs: signin
     if: always()
     runs-on: ubuntu-latest
+    # Same environment as the check: a run from an unprotected branch is refused
+    # here too, so a check that never ran cannot raise or close the alert.
+    environment: monitor
     timeout-minutes: 5
     permissions:
       actions: read
