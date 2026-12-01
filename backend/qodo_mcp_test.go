@@ -1380,7 +1380,7 @@ func TestQodoIdentifierAcceptsStringsAndPlainIntegers(t *testing.T) {
 		{name: "negative", raw: `-2`, invalid: true},
 		{name: "leading zero", raw: `02`, invalid: true},
 		{name: "boolean", raw: `true`, invalid: true},
-		{name: "object", raw: `{}`, invalid: true},
+		{name: "object", raw: `{"secret":"x"}`, invalid: true},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -1389,6 +1389,9 @@ func TestQodoIdentifierAcceptsStringsAndPlainIntegers(t *testing.T) {
 			if test.invalid {
 				if err == nil {
 					t.Fatalf("decoded %s as %q; want an error", test.raw, id)
+				}
+				if strings.Contains(err.Error(), test.raw) {
+					t.Fatalf("error %q echoes the rejected value", err)
 				}
 				return
 			}

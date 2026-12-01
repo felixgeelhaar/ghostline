@@ -489,7 +489,24 @@ func (id *qodoIdentifier) UnmarshalJSON(payload []byte) error {
 		*id = qodoIdentifier(trimmed)
 		return nil
 	default:
-		return fmt.Errorf("Qodo identifier %s is neither a string nor a plain non-negative integer", trimmed)
+		return fmt.Errorf("Qodo identifier is a %s, not a string or a plain non-negative integer", jsonKind(trimmed))
+	}
+}
+
+// jsonKind names a JSON value's kind without echoing upstream content into errors.
+func jsonKind(value []byte) string {
+	if len(value) == 0 {
+		return "empty value"
+	}
+	switch value[0] {
+	case '{':
+		return "JSON object"
+	case '[':
+		return "JSON array"
+	case 't', 'f':
+		return "JSON boolean"
+	default:
+		return "non-canonical JSON number"
 	}
 }
 
