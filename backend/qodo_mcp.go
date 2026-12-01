@@ -197,7 +197,7 @@ func deduplicateQodoFindings(values []qodoManagedFinding) ([]qodoManagedFinding,
 func deduplicateQodoReviewRuns(values []qodoManagedReviewRun) ([]qodoManagedReviewRun, error) {
 	runs := make([]domain.QodoReviewRun, 0, len(values))
 	for _, value := range values {
-		runs = append(runs, domain.QodoReviewRun{ID: value.ID, Status: value.Status, CommitSHA: value.CommitSHA, StartedAt: value.StartedAt})
+		runs = append(runs, domain.QodoReviewRun{ID: string(value.ID), Status: value.Status, CommitSHA: value.CommitSHA, StartedAt: value.StartedAt})
 	}
 	merged, err := domain.MergeQodoReviewRuns(runs)
 	if err != nil {
@@ -205,7 +205,7 @@ func deduplicateQodoReviewRuns(values []qodoManagedReviewRun) ([]qodoManagedRevi
 	}
 	result := make([]qodoManagedReviewRun, 0, len(merged))
 	for _, value := range merged {
-		result = append(result, qodoManagedReviewRun{ID: value.ID, Status: value.Status, CommitSHA: value.CommitSHA, StartedAt: value.StartedAt})
+		result = append(result, qodoManagedReviewRun{ID: qodoIdentifier(value.ID), Status: value.Status, CommitSHA: value.CommitSHA, StartedAt: value.StartedAt})
 	}
 	return result, nil
 }
@@ -232,7 +232,7 @@ func findingToDomain(value qodoManagedFinding) domain.QodoReviewFinding {
 	result := domain.QodoReviewFinding{
 		ID: value.ID, Title: value.Title, Description: value.Description, Category: value.Category,
 		ActionLevel: value.ActionLevel, AttributionStatus: value.AttributionStatus, GitSHA: value.GitSHA,
-		Status: value.Status, ResolutionReason: value.ResolutionReason, ReviewRunID: value.ReviewRunID,
+		Status: value.Status, ResolutionReason: value.ResolutionReason, ReviewRunID: string(value.ReviewRunID),
 		FilePath: value.FilePath, StartLine: value.StartLine, EndLine: value.EndLine, Side: value.Side,
 		CodeSnippet: value.CodeSnippet,
 	}
@@ -257,7 +257,7 @@ func findingFromDomain(value domain.QodoReviewFinding) qodoManagedFinding {
 	result := qodoManagedFinding{
 		ID: value.ID, Title: value.Title, Description: value.Description, Category: value.Category,
 		ActionLevel: value.ActionLevel, AttributionStatus: value.AttributionStatus, GitSHA: value.GitSHA,
-		Status: value.Status, ResolutionReason: value.ResolutionReason, ReviewRunID: value.ReviewRunID,
+		Status: value.Status, ResolutionReason: value.ResolutionReason, ReviewRunID: qodoIdentifier(value.ReviewRunID),
 		FilePath: value.FilePath, StartLine: value.StartLine, EndLine: value.EndLine, Side: value.Side,
 		CodeSnippet: value.CodeSnippet,
 	}
@@ -321,7 +321,7 @@ type qodoManagedFinding struct {
 	GitSHA            string               `json:"gitSha,omitempty"`
 	Status            string               `json:"status,omitempty"`
 	ResolutionReason  string               `json:"resolutionReason,omitempty"`
-	ReviewRunID       string               `json:"reviewRunId,omitempty"`
+	ReviewRunID       qodoIdentifier       `json:"reviewRunId,omitempty"`
 	Evidence          *qodoFindingEvidence `json:"evidence,omitempty"`
 	FilePath          string               `json:"filePath,omitempty"`
 	StartLine         int                  `json:"startLine,omitempty"`
@@ -391,11 +391,11 @@ func (finding *qodoManagedFinding) UnmarshalJSON(payload []byte) error {
 		return err
 	}
 	var snake struct {
-		ActionLevel       string `json:"action_level"`
-		AttributionStatus string `json:"attribution_status"`
-		GitSHA            string `json:"git_sha"`
-		ResolutionReason  string `json:"resolution_reason"`
-		ReviewRunID       string `json:"review_run_id"`
+		ActionLevel       string         `json:"action_level"`
+		AttributionStatus string         `json:"attribution_status"`
+		GitSHA            string         `json:"git_sha"`
+		ResolutionReason  string         `json:"resolution_reason"`
+		ReviewRunID       qodoIdentifier `json:"review_run_id"`
 		Location          struct {
 			FilePath       string `json:"file_path"`
 			CamelFilePath  string `json:"filePath"`
@@ -432,11 +432,11 @@ func (finding *qodoManagedFinding) UnmarshalJSON(payload []byte) error {
 		return err
 	}
 	finding.ResolutionReason = resolutionReason
-	reviewRunID, err := mergeFindingStringAliases("review-run IDs", finding.ReviewRunID, snake.ReviewRunID)
+	reviewRunID, err := mergeFindingStringAliases("review-run IDs", string(finding.ReviewRunID), string(snake.ReviewRunID))
 	if err != nil {
 		return err
 	}
-	finding.ReviewRunID = reviewRunID
+	finding.ReviewRunID = qodoIdentifier(reviewRunID)
 	filePath, err := mergeFindingStringAliases("file paths", finding.FilePath, snake.Location.FilePath, snake.Location.CamelFilePath)
 	if err != nil {
 		return err
@@ -465,11 +465,51 @@ func (finding *qodoManagedFinding) UnmarshalJSON(payload []byte) error {
 	return nil
 }
 
+// qodoIdentifier is a native Qodo identifier. Qodo sends review-run IDs as
+// JSON strings or as plain non-negative integers; an integer keeps its exact
+// decimal text, so large IDs are not rounded through float64. Fractions,
+// exponents, signs and leading zeros are rejected rather than normalised, so
+// two spellings cannot silently name the same run.
+type qodoIdentifier string
+
+func (id *qodoIdentifier) UnmarshalJSON(payload []byte) error {
+	trimmed := bytes.TrimSpace(payload)
+	switch {
+	case bytes.Equal(trimmed, []byte("null")):
+		*id = ""
+		return nil
+	case len(trimmed) > 0 && trimmed[0] == '"':
+		var text string
+		if err := json.Unmarshal(trimmed, &text); err != nil {
+			return err
+		}
+		*id = qodoIdentifier(text)
+		return nil
+	case isPlainNonNegativeInteger(trimmed):
+		*id = qodoIdentifier(trimmed)
+		return nil
+	default:
+		return fmt.Errorf("Qodo identifier %s is neither a string nor a plain non-negative integer", trimmed)
+	}
+}
+
+func isPlainNonNegativeInteger(text []byte) bool {
+	if len(text) == 0 || (text[0] == '0' && len(text) > 1) {
+		return false
+	}
+	for _, digit := range text {
+		if digit < '0' || digit > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 type qodoManagedReviewRun struct {
-	ID        string     `json:"id"`
-	Status    string     `json:"status,omitempty"`
-	CommitSHA string     `json:"commitSha,omitempty"`
-	StartedAt *time.Time `json:"startedAt,omitempty"`
+	ID        qodoIdentifier `json:"id"`
+	Status    string         `json:"status,omitempty"`
+	CommitSHA string         `json:"commitSha,omitempty"`
+	StartedAt *time.Time     `json:"startedAt,omitempty"`
 }
 
 func (run *qodoManagedReviewRun) UnmarshalJSON(payload []byte) error {
@@ -1179,7 +1219,7 @@ func validateQodoReviewData(data qodoReviewData) error {
 		})
 	}
 	for _, run := range data.ReviewRuns {
-		snapshot.ReviewRuns = append(snapshot.ReviewRuns, domain.QodoReviewRun{ID: run.ID, Status: run.Status, CommitSHA: run.CommitSHA})
+		snapshot.ReviewRuns = append(snapshot.ReviewRuns, domain.QodoReviewRun{ID: string(run.ID), Status: run.Status, CommitSHA: run.CommitSHA})
 	}
 	return domain.ValidateQodoReviewSnapshot(snapshot)
 }

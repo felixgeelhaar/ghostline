@@ -1362,3 +1362,68 @@ type qodoRoundTripperFunc func(*http.Request) (*http.Response, error)
 func (f qodoRoundTripperFunc) RoundTrip(r *http.Request) (*http.Response, error) {
 	return f(r)
 }
+
+func TestQodoIdentifierAcceptsStringsAndPlainIntegers(t *testing.T) {
+	tests := []struct {
+		name    string
+		raw     string
+		want    string
+		invalid bool
+	}{
+		{name: "string", raw: `"run-1"`, want: "run-1"},
+		{name: "integer", raw: `98765`, want: "98765"},
+		{name: "zero", raw: `0`, want: "0"},
+		{name: "beyond float precision", raw: `9007199254740993`, want: "9007199254740993"},
+		{name: "null", raw: `null`, want: ""},
+		{name: "fraction", raw: `2.0`, invalid: true},
+		{name: "exponent", raw: `2e1`, invalid: true},
+		{name: "negative", raw: `-2`, invalid: true},
+		{name: "leading zero", raw: `02`, invalid: true},
+		{name: "boolean", raw: `true`, invalid: true},
+		{name: "object", raw: `{}`, invalid: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			var id qodoIdentifier
+			err := json.Unmarshal([]byte(test.raw), &id)
+			if test.invalid {
+				if err == nil {
+					t.Fatalf("decoded %s as %q; want an error", test.raw, id)
+				}
+				return
+			}
+			if err != nil || string(id) != test.want {
+				t.Fatalf("decode %s = (%q, %v); want %q", test.raw, id, err, test.want)
+			}
+		})
+	}
+}
+
+func TestQodoReviewDataAcceptsNumericReviewRunIDs(t *testing.T) {
+	sha := strings.Repeat("a", 40)
+	payload := `{"findings":[{"id":"f-1","title":"Guard retries","git_sha":"` + sha + `","review_run_id":4242},{"id":"f-2","title":"Check bounds","reviewRunId":4243}],"review_runs":[{"id":4242,"status":"completed","commit_sha":"` + sha + `"}]}`
+	var data qodoReviewData
+	if err := json.Unmarshal([]byte(payload), &data); err != nil {
+		t.Fatalf("decode numeric run IDs: %v", err)
+	}
+	if len(data.Findings) != 2 || data.Findings[0].ReviewRunID != "4242" || data.Findings[1].ReviewRunID != "4243" {
+		t.Fatalf("finding run IDs = %+v; want 4242 and 4243", data.Findings)
+	}
+	if len(data.ReviewRuns) != 1 || data.ReviewRuns[0].ID != "4242" {
+		t.Fatalf("review runs = %+v; want run 4242", data.ReviewRuns)
+	}
+	encoded, err := json.Marshal(data.Findings[0])
+	if err != nil || !strings.Contains(string(encoded), `"reviewRunId":"4242"`) {
+		t.Fatalf("encoded finding = %s (%v); want the run ID as a string", encoded, err)
+	}
+}
+
+func TestQodoFindingTreatsNumericAndStringRunIDAliasesAsOneValue(t *testing.T) {
+	var finding qodoManagedFinding
+	if err := json.Unmarshal([]byte(`{"id":"f-1","title":"Guard retries","reviewRunId":"7","review_run_id":7}`), &finding); err != nil || finding.ReviewRunID != "7" {
+		t.Fatalf("decode = (%q, %v); want run 7", finding.ReviewRunID, err)
+	}
+	if err := json.Unmarshal([]byte(`{"id":"f-1","title":"Guard retries","reviewRunId":"7","review_run_id":8}`), &finding); err == nil {
+		t.Fatal("conflicting run IDs 7 and 8 were accepted")
+	}
+}
