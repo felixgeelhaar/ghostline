@@ -63,7 +63,7 @@ claude_tools=(
   'Bash(git *)' 'Bash(gh *)' 'Bash(go *)' 'Bash(npm *)' 'Bash(npx *)'
   'Bash(warden *)' 'Bash(nox *)' 'Bash(bash .agents/skills/*)'
   # Read-only Qodo for gate ①, pinned to this repository: --repo must follow the subcommand.
-  'Bash(qodo --version)' 'Bash(qodo tools --refresh)' 'Bash(qodo read whoami *)' 'Bash(qodo read tools *)' 'Bash(qodo read codebase grep --repo felixgeelhaar/ghostline *)' 'Bash(qodo read codebase find --repo felixgeelhaar/ghostline *)' 'Bash(qodo read codebase read-file --repo felixgeelhaar/ghostline *)' 'Bash(qodo read codebase blame --repo felixgeelhaar/ghostline *)' 'Bash(qodo read pull-request similar --repo felixgeelhaar/ghostline *)' 'Bash(qodo read pull-request by-file --repo felixgeelhaar/ghostline *)'
+  'Bash(qodo --version)' 'Bash(qodo tools --refresh)' 'Bash(qodo read whoami *)' 'Bash(qodo read tools *)' 'Bash(qodo read codebase grep --repo felixgeelhaar/ghostline *)' 'Bash(qodo read codebase find --repo felixgeelhaar/ghostline *)' 'Bash(qodo read codebase read-file --repo felixgeelhaar/ghostline *)' 'Bash(qodo read codebase blame --repo felixgeelhaar/ghostline *)' 'Bash(qodo read pull-request similar --repo felixgeelhaar/ghostline *)' 'Bash(qodo read pull-request by-file --repo felixgeelhaar/ghostline *)' 'Bash(qodo read rules search *)'
   'Bash(pwd)' 'Bash(ls *)' 'Bash(mkdir *)' 'Bash(date *)'
   'Bash(cat *)' 'Bash(head *)' 'Bash(tail *)' 'Bash(wc *)' 'Bash(sort *)'
   'Bash(grep *)' 'Bash(jq *)' 'Bash(echo *)' 'Bash(printf *)' 'Bash(test *)'
