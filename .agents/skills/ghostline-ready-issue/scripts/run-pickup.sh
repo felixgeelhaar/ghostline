@@ -23,6 +23,9 @@ slug="${GHOSTLINE_REPO_SLUG:-felixgeelhaar/ghostline}"
 limit_pattern='hit your usage limit|usage_limit_exceeded|usage limit reached|hit your limit|credit balance is too low|insufficient credits|quota exceeded|not logged in|please run /login|invalid api key|oauth token (has )?expired|authentication_error'
 
 mkdir -p "$log_dir" "$worktrees"
+# The Qodo CLI installs to ~/.qodo/bin, which launchd's PATH lacks; gate ① calls it as bare `qodo`.
+PATH="$PATH:$HOME/.qodo/bin"
+export PATH
 
 # One run at a time. The kernel holds this lock until the wrapper exits, so there is
 # no stale-lock recovery to race on.
@@ -58,7 +61,9 @@ snapshot() {
 claude_tools=(
   'Read' 'Edit' 'Write' 'Glob' 'Grep' 'mcp__scout'
   'Bash(git *)' 'Bash(gh *)' 'Bash(go *)' 'Bash(npm *)' 'Bash(npx *)'
-  'Bash(warden *)' 'Bash(nox *)' 'Bash(qodo --version)' 'Bash(qodo tools --refresh)' 'Bash(qodo read *)' 'Bash(bash .agents/skills/*)'
+  'Bash(warden *)' 'Bash(nox *)' 'Bash(bash .agents/skills/*)'
+  # Read-only Qodo for gate ①, pinned to this repository: --repo must follow the subcommand.
+  'Bash(qodo --version)' 'Bash(qodo tools --refresh)' 'Bash(qodo read whoami *)' 'Bash(qodo read tools *)' 'Bash(qodo read codebase grep --repo felixgeelhaar/ghostline *)' 'Bash(qodo read codebase find --repo felixgeelhaar/ghostline *)' 'Bash(qodo read codebase read-file --repo felixgeelhaar/ghostline *)' 'Bash(qodo read codebase blame --repo felixgeelhaar/ghostline *)' 'Bash(qodo read pull-request similar --repo felixgeelhaar/ghostline *)' 'Bash(qodo read pull-request by-file --repo felixgeelhaar/ghostline *)'
   'Bash(pwd)' 'Bash(ls *)' 'Bash(mkdir *)' 'Bash(date *)'
   'Bash(cat *)' 'Bash(head *)' 'Bash(tail *)' 'Bash(wc *)' 'Bash(sort *)'
   'Bash(grep *)' 'Bash(jq *)' 'Bash(echo *)' 'Bash(printf *)' 'Bash(test *)'
