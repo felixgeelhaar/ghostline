@@ -58,7 +58,7 @@ snapshot() {
 claude_tools=(
   'Read' 'Edit' 'Write' 'Glob' 'Grep' 'mcp__scout'
   'Bash(git *)' 'Bash(gh *)' 'Bash(go *)' 'Bash(npm *)' 'Bash(npx *)'
-  'Bash(warden *)' 'Bash(nox *)' 'Bash(bash .agents/skills/*)'
+  'Bash(warden *)' 'Bash(nox *)' 'Bash(qodo --version)' 'Bash(qodo tools --refresh)' 'Bash(qodo read *)' 'Bash(bash .agents/skills/*)'
   'Bash(pwd)' 'Bash(ls *)' 'Bash(mkdir *)' 'Bash(date *)'
   'Bash(cat *)' 'Bash(head *)' 'Bash(tail *)' 'Bash(wc *)' 'Bash(sort *)'
   'Bash(grep *)' 'Bash(jq *)' 'Bash(echo *)' 'Bash(printf *)' 'Bash(test *)'

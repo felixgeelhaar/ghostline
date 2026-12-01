@@ -146,7 +146,7 @@ engineer decides each outward-facing step. The commands are in
 | **Attest** | Provenance and SPDX SBOM attestations verify against `release.yml` for that digest | Both `gh attestation verify` commands pass on the digest | — |
 | **Deploy PR** | Pins the tag *and* digest in `.rollops/deploy-ghostline.yaml` and `deploy/kubernetes/ghostline.yaml`; passes gate ③ like any PR | Gate ③ output on the PR head | Engineer merges (gate ④) |
 | **Rollout** | The running pod's image is the pinned digest; `/api/health` answers; the footer names the release | Pod `imageID`, health response, screenshot | — |
-| **Evidence** | Screenshots of the running candidate (AGENTS.md rule 6), including each feature delivered since the last release | Images attached to the draft release | — |
+| **Evidence** | Screenshots of the running candidate (AGENTS.md rule 6), including each feature delivered since the last release. A view that needs a personal credential, such as a Qodo key, is captured on a trusted local instance running the same digest, never on the public cluster, which admits any GitHub account | Images attached to the draft release, each naming the instance and digest | — |
 | **Publish** | Notes describe only what the evidence shows | The draft release | Engineer publishes |
 
 After a rollout, the synthetic monitor checks the signed-out journey on a
@@ -155,7 +155,10 @@ in memory, so every rollout signs users out; the notes say so.
 
 **Known gap:** rollopsd is meant to open the deploy PR for a final release.
 It did not for v0.1.0: its image automation for ghostline is in an `error`
-state ([#193](https://github.com/felixgeelhaar/ghostline/issues/193)). Until
+state ([#193](https://github.com/felixgeelhaar/ghostline/issues/193)). The
+digest it reports, `sha256:23c73eb0…88bd`, is the v0.1.0-rc.13 index that #186
+pinned, which has only a pre-release tag. Why rollopsd still evaluates it after
+#190 pinned v0.1.0 is not yet known. Until
 that is resolved, every deploy PR is written by hand, as release candidates
 already were.
 
@@ -287,9 +290,11 @@ The run exposed these gaps:
    exactly when Wisdom should run first.
 2. #191 merged without a screenshot of its changed UI, which this page requires
    for a feature delivery. The structured review appears only with a personal
-   Qodo key, which the agent may not enter. The screenshot is taken during the
-   release-candidate check, with the engineer entering the key, and is attached
-   to the release.
+   Qodo key, which the agent may not enter. Issue #41's credential decision
+   limits that key to a trusted instance, and the public cluster admits any
+   GitHub account. So the screenshot is taken on a local instance running the
+   release-candidate digest, with the engineer entering the key there, and is
+   attached to the release.
 3. The agent's first background poll of `head-evidence.sh` passed its
    arguments in the wrong order. The script refused with a usage error, so no
    wrong verdict was reported, but the poll waited without checking anything.
