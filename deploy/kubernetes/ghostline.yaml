@@ -180,7 +180,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: ghostline
-          image: ghcr.io/felixgeelhaar/ghostline:v0.1.0@sha256:1ebf506491c165b4cf4f861ae2dc97d2f26b71ebc7c681fda98670784057eb0d
+          image: ghcr.io/felixgeelhaar/ghostline:v0.2.0-rc.1@sha256:73fc73fb47656e1fc371acf7b96be5fe2368fb8e74453f6c8dd39a2d1321d1b7
           ports:
             - name: http
               containerPort: 8080
