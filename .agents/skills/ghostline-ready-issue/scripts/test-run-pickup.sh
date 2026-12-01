@@ -135,6 +135,8 @@ stub claude 0 "$claude_ok" 'printf "%s\n" "$PATH" > "'"$tmp"'/claude-path"'
 bare_path="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vx "$HOME/.qodo/bin" | paste -sd: -)"
 reset; PATH="$bare_path" GHOSTLINE_AGENT_RUNNERS=claude run || fail "path run failed: $(cat "$tmp/out")"
 tr ':' '\n' < "$tmp/claude-path" | grep -qx "$HOME/.qodo/bin" || fail "runner PATH lacks ~/.qodo/bin: $(cat "$tmp/claude-path")"
+reset; PATH="$bare_path" QODO_HOME="$tmp/qodo-home" GHOSTLINE_AGENT_RUNNERS=claude run || fail "QODO_HOME run failed: $(cat "$tmp/out")"
+tr ':' '\n' < "$tmp/claude-path" | grep -qx "$tmp/qodo-home/bin" || fail "runner PATH lacks \$QODO_HOME/bin: $(cat "$tmp/claude-path")"
 
 # Claude gets exactly this permission boundary. Change it here deliberately, with review.
 expected_args="-p
