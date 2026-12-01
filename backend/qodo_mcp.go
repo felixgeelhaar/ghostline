@@ -395,6 +395,7 @@ func (finding *qodoManagedFinding) UnmarshalJSON(payload []byte) error {
 		AttributionStatus string         `json:"attribution_status"`
 		GitSHA            string         `json:"git_sha"`
 		ResolutionReason  string         `json:"resolution_reason"`
+		DismissReason     string         `json:"dismiss_reason"`
 		ReviewRunID       qodoIdentifier `json:"review_run_id"`
 		Location          struct {
 			FilePath       string `json:"file_path"`
@@ -427,7 +428,8 @@ func (finding *qodoManagedFinding) UnmarshalJSON(payload []byte) error {
 		return err
 	}
 	finding.GitSHA = gitSHA
-	resolutionReason, err := mergeFindingStringAliases("resolution reasons", finding.ResolutionReason, snake.ResolutionReason)
+	// Qodo reports a dismissal's reason as dismiss_reason; older responses used resolution_reason.
+	resolutionReason, err := mergeFindingStringAliases("resolution reasons", finding.ResolutionReason, snake.ResolutionReason, snake.DismissReason)
 	if err != nil {
 		return err
 	}
@@ -535,13 +537,21 @@ func (run *qodoManagedReviewRun) UnmarshalJSON(payload []byte) error {
 	if err := json.Unmarshal(payload, &decoded); err != nil {
 		return err
 	}
+	// Qodo identifies a run as run_id; older responses used id.
 	var snake struct {
-		CommitSHA string     `json:"commit_sha"`
-		StartedAt *time.Time `json:"started_at"`
+		RunID      qodoIdentifier `json:"run_id"`
+		CamelRunID qodoIdentifier `json:"runId"`
+		CommitSHA  string         `json:"commit_sha"`
+		StartedAt  *time.Time     `json:"started_at"`
 	}
 	if err := json.Unmarshal(payload, &snake); err != nil {
 		return err
 	}
+	id, err := domain.MergeQodoStringAliases("review-run IDs", string(decoded.ID), string(snake.RunID), string(snake.CamelRunID))
+	if err != nil {
+		return err
+	}
+	decoded.ID = qodoIdentifier(id)
 	commitSHA, err := domain.MergeQodoRevisions("revision fields", decoded.CommitSHA, snake.CommitSHA)
 	if err != nil {
 		return err

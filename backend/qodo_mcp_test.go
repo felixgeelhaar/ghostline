@@ -1430,3 +1430,43 @@ func TestQodoFindingTreatsNumericAndStringRunIDAliasesAsOneValue(t *testing.T) {
 		t.Fatal("conflicting run IDs 7 and 8 were accepted")
 	}
 }
+
+// Shape of get-pr-review-findings (extended) as Qodo returned it on 2026-12-01:
+// runs carry a numeric run_id instead of id, findings carry no status and
+// report dismissals through dismiss_reason.
+func TestQodoReviewDataReadsCurrentQodoResponseShape(t *testing.T) {
+	sha := strings.Repeat("b", 40)
+	payload := `{"pr_url":"https://github.com/o/r/pull/1","git_provider":null,"finding_count":2,` +
+		`"review_session":{"run_id":2251865,"status":"completed","commit_sha":"` + sha + `","started_at":"2026-12-01T16:54:59.892196Z","git_provider":"github","review_complete":true},` +
+		`"findings":[` +
+		`{"id":"f-open","title":"Guard retries","description":"d","action_level":"informational","category":"Bug","attribution_status":"pending","git_sha":"` + sha + `","evidence":null,"location":{"file_path":"backend/a.go","start_line":1,"end_line":2,"side":"RIGHT"},"dismiss_reason":null,"dismiss_explanation":null},` +
+		`{"id":"f-dismissed","title":"Check bounds","description":"d","action_level":"remediation_recommended","category":"Bug","attribution_status":"dismissed","git_sha":"` + sha + `","evidence":null,"location":null,"dismiss_reason":"Not applicable here","dismiss_explanation":null}],` +
+		`"review_runs":[{"run_id":2251865,"commit_sha":"` + sha + `","started_at":"2026-12-01T16:54:59.892196Z","status":"completed","review_effort":"lite","review_complete":true}]}`
+	var data qodoReviewData
+	if err := json.Unmarshal([]byte(payload), &data); err != nil {
+		t.Fatalf("decode current Qodo shape: %v", err)
+	}
+	if len(data.ReviewRuns) != 1 || data.ReviewRuns[0].ID != "2251865" || data.ReviewRuns[0].CommitSHA != sha {
+		t.Fatalf("review runs = %+v; want run 2251865 on %s", data.ReviewRuns, sha)
+	}
+	if len(data.Findings) != 2 || data.Findings[0].AttributionStatus != "pending" || data.Findings[1].ResolutionReason != "Not applicable here" {
+		t.Fatalf("findings = %+v; want the pending finding and the dismissal reason", data.Findings)
+	}
+}
+
+func TestQodoReviewRunRejectsConflictingIDAliases(t *testing.T) {
+	var run qodoManagedReviewRun
+	if err := json.Unmarshal([]byte(`{"id":"7","run_id":7}`), &run); err != nil || run.ID != "7" {
+		t.Fatalf("decode = (%q, %v); want run 7", run.ID, err)
+	}
+	if err := json.Unmarshal([]byte(`{"id":"7","run_id":8}`), &run); err == nil {
+		t.Fatal("conflicting run IDs 7 and 8 were accepted")
+	}
+}
+
+func TestQodoFindingRejectsConflictingDismissalReasons(t *testing.T) {
+	var finding qodoManagedFinding
+	if err := json.Unmarshal([]byte(`{"id":"f","title":"t","resolution_reason":"a","dismiss_reason":"b"}`), &finding); err == nil {
+		t.Fatal("conflicting resolution and dismissal reasons were accepted")
+	}
+}
