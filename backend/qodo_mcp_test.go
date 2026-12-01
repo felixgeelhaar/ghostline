@@ -1362,3 +1362,111 @@ type qodoRoundTripperFunc func(*http.Request) (*http.Response, error)
 func (f qodoRoundTripperFunc) RoundTrip(r *http.Request) (*http.Response, error) {
 	return f(r)
 }
+
+func TestQodoIdentifierAcceptsStringsAndPlainIntegers(t *testing.T) {
+	tests := []struct {
+		name    string
+		raw     string
+		want    string
+		invalid bool
+	}{
+		{name: "string", raw: `"run-1"`, want: "run-1"},
+		{name: "integer", raw: `98765`, want: "98765"},
+		{name: "zero", raw: `0`, want: "0"},
+		{name: "beyond float precision", raw: `9007199254740993`, want: "9007199254740993"},
+		{name: "null", raw: `null`, want: ""},
+		{name: "fraction", raw: `2.0`, invalid: true},
+		{name: "exponent", raw: `2e1`, invalid: true},
+		{name: "negative", raw: `-2`, invalid: true},
+		{name: "leading zero", raw: `02`, invalid: true},
+		{name: "boolean", raw: `true`, invalid: true},
+		{name: "object", raw: `{"secret":"x"}`, invalid: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			var id qodoIdentifier
+			err := json.Unmarshal([]byte(test.raw), &id)
+			if test.invalid {
+				if err == nil {
+					t.Fatalf("decoded %s as %q; want an error", test.raw, id)
+				}
+				if strings.Contains(err.Error(), test.raw) {
+					t.Fatalf("error %q echoes the rejected value", err)
+				}
+				return
+			}
+			if err != nil || string(id) != test.want {
+				t.Fatalf("decode %s = (%q, %v); want %q", test.raw, id, err, test.want)
+			}
+		})
+	}
+}
+
+func TestQodoReviewDataAcceptsNumericReviewRunIDs(t *testing.T) {
+	sha := strings.Repeat("a", 40)
+	payload := `{"findings":[{"id":"f-1","title":"Guard retries","git_sha":"` + sha + `","review_run_id":4242},{"id":"f-2","title":"Check bounds","reviewRunId":4243}],"review_runs":[{"id":4242,"status":"completed","commit_sha":"` + sha + `"}]}`
+	var data qodoReviewData
+	if err := json.Unmarshal([]byte(payload), &data); err != nil {
+		t.Fatalf("decode numeric run IDs: %v", err)
+	}
+	if len(data.Findings) != 2 || data.Findings[0].ReviewRunID != "4242" || data.Findings[1].ReviewRunID != "4243" {
+		t.Fatalf("finding run IDs = %+v; want 4242 and 4243", data.Findings)
+	}
+	if len(data.ReviewRuns) != 1 || data.ReviewRuns[0].ID != "4242" {
+		t.Fatalf("review runs = %+v; want run 4242", data.ReviewRuns)
+	}
+	encoded, err := json.Marshal(data.Findings[0])
+	if err != nil || !strings.Contains(string(encoded), `"reviewRunId":"4242"`) {
+		t.Fatalf("encoded finding = %s (%v); want the run ID as a string", encoded, err)
+	}
+}
+
+func TestQodoFindingTreatsNumericAndStringRunIDAliasesAsOneValue(t *testing.T) {
+	var finding qodoManagedFinding
+	if err := json.Unmarshal([]byte(`{"id":"f-1","title":"Guard retries","reviewRunId":"7","review_run_id":7}`), &finding); err != nil || finding.ReviewRunID != "7" {
+		t.Fatalf("decode = (%q, %v); want run 7", finding.ReviewRunID, err)
+	}
+	if err := json.Unmarshal([]byte(`{"id":"f-1","title":"Guard retries","reviewRunId":"7","review_run_id":8}`), &finding); err == nil {
+		t.Fatal("conflicting run IDs 7 and 8 were accepted")
+	}
+}
+
+// Shape of get-pr-review-findings (extended) as Qodo returned it on 2026-12-01:
+// runs carry a numeric run_id instead of id, findings carry no status and
+// report dismissals through dismiss_reason.
+func TestQodoReviewDataReadsCurrentQodoResponseShape(t *testing.T) {
+	sha := strings.Repeat("b", 40)
+	payload := `{"pr_url":"https://github.com/o/r/pull/1","git_provider":null,"finding_count":2,` +
+		`"review_session":{"run_id":2251865,"status":"completed","commit_sha":"` + sha + `","started_at":"2026-12-01T16:54:59.892196Z","git_provider":"github","review_complete":true},` +
+		`"findings":[` +
+		`{"id":"f-open","title":"Guard retries","description":"d","action_level":"informational","category":"Bug","attribution_status":"pending","git_sha":"` + sha + `","evidence":null,"location":{"file_path":"backend/a.go","start_line":1,"end_line":2,"side":"RIGHT"},"dismiss_reason":null,"dismiss_explanation":null},` +
+		`{"id":"f-dismissed","title":"Check bounds","description":"d","action_level":"remediation_recommended","category":"Bug","attribution_status":"dismissed","git_sha":"` + sha + `","evidence":null,"location":null,"dismiss_reason":"Not applicable here","dismiss_explanation":null}],` +
+		`"review_runs":[{"run_id":2251865,"commit_sha":"` + sha + `","started_at":"2026-12-01T16:54:59.892196Z","status":"completed","review_effort":"lite","review_complete":true}]}`
+	var data qodoReviewData
+	if err := json.Unmarshal([]byte(payload), &data); err != nil {
+		t.Fatalf("decode current Qodo shape: %v", err)
+	}
+	if len(data.ReviewRuns) != 1 || data.ReviewRuns[0].ID != "2251865" || data.ReviewRuns[0].CommitSHA != sha {
+		t.Fatalf("review runs = %+v; want run 2251865 on %s", data.ReviewRuns, sha)
+	}
+	if len(data.Findings) != 2 || data.Findings[0].AttributionStatus != "pending" || data.Findings[1].ResolutionReason != "Not applicable here" {
+		t.Fatalf("findings = %+v; want the pending finding and the dismissal reason", data.Findings)
+	}
+}
+
+func TestQodoReviewRunRejectsConflictingIDAliases(t *testing.T) {
+	var run qodoManagedReviewRun
+	if err := json.Unmarshal([]byte(`{"id":"7","run_id":7}`), &run); err != nil || run.ID != "7" {
+		t.Fatalf("decode = (%q, %v); want run 7", run.ID, err)
+	}
+	if err := json.Unmarshal([]byte(`{"id":"7","run_id":8}`), &run); err == nil {
+		t.Fatal("conflicting run IDs 7 and 8 were accepted")
+	}
+}
+
+func TestQodoFindingRejectsConflictingDismissalReasons(t *testing.T) {
+	var finding qodoManagedFinding
+	if err := json.Unmarshal([]byte(`{"id":"f","title":"t","resolution_reason":"a","dismiss_reason":"b"}`), &finding); err == nil {
+		t.Fatal("conflicting resolution and dismissal reasons were accepted")
+	}
+}
