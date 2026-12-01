@@ -24,7 +24,8 @@ limit_pattern='hit your usage limit|usage_limit_exceeded|usage limit reached|hit
 
 mkdir -p "$log_dir" "$worktrees"
 # The Qodo CLI installs to ${QODO_HOME:-~/.qodo}/bin, which launchd's PATH lacks; gate ① calls it as bare `qodo`.
-PATH="$PATH:${QODO_HOME:-$HOME/.qodo}/bin"
+# Prepend it so the configured install wins over any other `qodo` already on PATH.
+PATH="${QODO_HOME:-$HOME/.qodo}/bin:$PATH"
 export PATH
 
 # One run at a time. The kernel holds this lock until the wrapper exits, so there is
