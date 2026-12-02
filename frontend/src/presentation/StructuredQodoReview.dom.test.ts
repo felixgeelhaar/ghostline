@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createApp, nextTick } from 'vue'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
 import StructuredQodoReview from './StructuredQodoReview.vue'
 import type { QodoStructuredReview } from '../domain/qodoReviewSession'
 
@@ -412,6 +412,7 @@ describe('structured Qodo review presentation', () => {
     const style = document.createElement('style')
     style.textContent = readFileSync(join(process.cwd(), 'src/presentation/style.css'), 'utf8')
     document.head.append(style)
+    onTestFinished(() => style.remove())
     host = document.createElement('div')
     document.body.append(host)
     app = createApp(StructuredQodoReview, {
@@ -437,7 +438,27 @@ describe('structured Qodo review presentation', () => {
     expect(getComputedStyle(explanation!).fontSize).toBe(getComputedStyle(description!).fontSize)
     const quote = evidence?.querySelector<HTMLElement>('blockquote')
     expect(getComputedStyle(quote!).whiteSpace).toBe('pre-wrap')
-    style.remove()
+  })
+
+  it('shows no source separator when Qodo returns a citation without a source', async () => {
+    host = document.createElement('div')
+    document.body.append(host)
+    app = createApp(StructuredQodoReview, {
+      review: {
+        ...review,
+        reviewSession: { status: 'completed', commitSha: currentSha },
+        findings: [{
+          id: 'finding-no-source', title: 'Guard replay', status: 'open', gitSha: currentSha,
+          evidence: { citations: [{ sourceType: 'pr_branch_file', context: 'inside the replay handler' }] },
+        }],
+      },
+      pullRequestUrl: 'https://github.com/acme/payments/pull/42',
+      headSha: currentSha,
+    })
+    app.mount(host)
+    await nextTick()
+
+    expect(host.querySelector('.qodo-finding-evidence li')?.textContent?.trim()).toBe('pr_branch_file · inside the replay handler')
   })
 
   it('renders the code excerpt Qodo attached to a finding', async () => {

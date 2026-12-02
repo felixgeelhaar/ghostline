@@ -67,7 +67,7 @@ function reviewRunStatus(run: { status?: string } | undefined): string {
           <section v-if="finding.evidence" class="qodo-finding-evidence" aria-label="Qodo citation evidence">
             <p v-if="finding.evidence.explanation" class="qodo-evidence-explanation">QODO EVIDENCE · {{ finding.evidence.explanation }}</p>
             <ul v-if="finding.evidence.citations?.length"><li v-for="(citation, index) in finding.evidence.citations" :key="`${finding.id}:citation:${index}`">
-              <span class="citation-type">{{ citation.sourceType || 'SOURCE' }}</span>{{ ' ·' }}
+              <span class="citation-type">{{ citation.sourceType || 'SOURCE' }}</span><template v-if="citation.source">{{ ' · ' }}</template>
               <a v-if="qodoCitationURL(pullRequestUrl, citation.source)" :href="qodoCitationURL(pullRequestUrl, citation.source)" target="_blank" rel="noreferrer">{{ citation.source }} ↗</a>
               <span v-else-if="citation.source">{{ citation.source }}</span>
               <span v-if="citation.context"> · {{ citation.context }}</span>
