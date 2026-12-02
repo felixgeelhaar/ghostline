@@ -1369,32 +1369,40 @@ func TestQodoIdentifierAcceptsStringsAndPlainIntegers(t *testing.T) {
 		raw     string
 		want    string
 		invalid bool
+		wantErr string
 	}{
 		{name: "string", raw: `"run-1"`, want: "run-1"},
 		{name: "integer", raw: `98765`, want: "98765"},
 		{name: "zero", raw: `0`, want: "0"},
 		{name: "beyond float precision", raw: `9007199254740993`, want: "9007199254740993"},
 		{name: "null", raw: `null`, want: ""},
-		{name: "fraction", raw: `2.0`, invalid: true},
-		{name: "exponent", raw: `2e1`, invalid: true},
-		{name: "negative", raw: `-2`, invalid: true},
-		{name: "leading zero", raw: `02`, invalid: true},
-		{name: "boolean", raw: `true`, invalid: true},
-		{name: "object", raw: `{"secret":"x"}`, invalid: true},
+		{name: "fraction", raw: `2.5`, invalid: true, wantErr: "Qodo identifier is a non-canonical JSON number, not a string or a plain non-negative integer"},
+		{name: "exponent", raw: `2e1`, invalid: true, wantErr: "Qodo identifier is a non-canonical JSON number, not a string or a plain non-negative integer"},
+		{name: "negative", raw: `-2`, invalid: true, wantErr: "Qodo identifier is a non-canonical JSON number, not a string or a plain non-negative integer"},
+		{name: "leading zero", raw: `02`, invalid: true, wantErr: "Qodo identifier is a non-canonical JSON number, not a string or a plain non-negative integer"},
+		{name: "boolean", raw: `true`, invalid: true, wantErr: "Qodo identifier is a JSON boolean, not a string or a plain non-negative integer"},
+		{name: "object", raw: `{"secret":"x"}`, invalid: true, wantErr: "Qodo identifier is a JSON object, not a string or a plain non-negative integer"},
+		{name: "nested object", raw: `{"token":{"value":"leak-canary"}}`, invalid: true, wantErr: "Qodo identifier is a JSON object, not a string or a plain non-negative integer"},
+		{name: "array", raw: `["leak-canary"]`, invalid: true, wantErr: "Qodo identifier is a JSON array, not a string or a plain non-negative integer"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			var id qodoIdentifier
-			err := json.Unmarshal([]byte(test.raw), &id)
 			if test.invalid {
+				// Call the decoder directly: encoding/json rejects some of these
+				// inputs (such as a leading zero) before Ghostline's decoder runs.
+				err := id.UnmarshalJSON([]byte(test.raw))
 				if err == nil {
 					t.Fatalf("decoded %s as %q; want an error", test.raw, id)
 				}
-				if strings.Contains(err.Error(), test.raw) {
-					t.Fatalf("error %q echoes the rejected value", err)
+				// An exact, fixed message per JSON kind guards against echoing any
+				// fragment of the rejected value, not just the whole of it.
+				if err.Error() != test.wantErr {
+					t.Fatalf("error = %q; want %q", err, test.wantErr)
 				}
 				return
 			}
+			err := json.Unmarshal([]byte(test.raw), &id)
 			if err != nil || string(id) != test.want {
 				t.Fatalf("decode %s = (%q, %v); want %q", test.raw, id, err, test.want)
 			}
