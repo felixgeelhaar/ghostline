@@ -131,6 +131,37 @@ with the PR head stays the evidence that a review covers the current head.
   attempted repair, revisions reviewed, and decision needed. Agents do not merge;
   the engineer decides after the latest head is reviewed and verified.
 
+## After `main`: release and deploy
+
+A merge to `main` does not reach users. The release path below follows the same
+rule as the gates: each step names the revision or digest it covers, and the
+engineer decides each outward-facing step. The commands are in
+[hosted deployment](hosted-deployment.md) and
+[cluster deployment](cluster-deployment.md).
+
+| Step | Must pass | Evidence | Decided by |
+|---|---|---|---|
+| **Tag** | An SSH-signed `v*` tag on a commit already on `main` | `git tag -v` shows a good signature | Engineer approves the version |
+| **Build** | `release.yml` reruns the Go and frontend checks, builds both platforms, and refuses to overwrite a published version | The run link and the image digest in the draft release | — |
+| **Attest** | Provenance and SPDX SBOM attestations verify against `release.yml` for that digest | Both `gh attestation verify` commands pass on the digest | — |
+| **Deploy PR** | Pins the tag *and* digest in `.rollops/deploy-ghostline.yaml` and `deploy/kubernetes/ghostline.yaml`; passes gate ③ like any PR | Gate ③ output on the PR head | Engineer merges (gate ④) |
+| **Rollout** | The running pod's image is the pinned digest; `/api/health` answers; the footer names the release | Pod `imageID`, health response, screenshot | — |
+| **Evidence** | Screenshots of the running candidate (AGENTS.md rule 6), including each feature delivered since the last release. A view that needs a personal credential, such as a Qodo key, is captured on a trusted local instance running the same digest, never on the public cluster, which admits any GitHub account | Images attached to the draft release, each naming the instance and digest | — |
+| **Publish** | Notes describe only what the evidence shows | The draft release | Engineer publishes |
+
+After a rollout, the synthetic monitor checks the signed-out journey on a
+schedule ([synthetic monitoring](synthetic-monitoring.md)). Sessions are held
+in memory, so every rollout signs users out; the notes say so.
+
+**Known gap:** rollopsd is meant to open the deploy PR for a final release.
+It did not for v0.1.0: its image automation for ghostline is in an `error`
+state ([#193](https://github.com/felixgeelhaar/ghostline/issues/193)). The
+digest it reports, `sha256:23c73eb0…88bd`, is the v0.1.0-rc.13 index that #186
+pinned, which has only a pre-release tag. Why rollopsd still evaluates it after
+#190 pinned v0.1.0 is not yet known. Until
+that is resolved, every deploy PR is written by hand, as release candidates
+already were.
+
 The repository's current commands and Warden gate are listed in
 [`AGENTS.md`](../AGENTS.md). For every release, capture the actual release
 candidate in working software and include screenshot evidence in the release
@@ -216,7 +247,59 @@ The run also exposed four gaps, which this page now covers:
    passed, and the PR was merged. That rerun turned a reported finding green
    without a baseline entry. The rule above no longer allows it: a reported
    finding must be fixed or baselined with the engineer's written reason.
-   Issue #66 still needs that decision.
+   Issue #66 has since been closed with that decision.
+
+## Third walk-through: issue #41 to v0.2.0-rc.1
+
+Issue [#41](https://github.com/felixgeelhaar/ghostline/issues/41) asked for
+each Qodo finding's review loop. It was taken from ticket to a deployed release
+candidate on 2026-11-30 and 2026-12-01.
+
+- **Gate ①, partly met.** A check against `main` found most acceptance criteria
+  already delivered, by #49, #64, #74 and #171. The PR scoped itself to the
+  remaining per-finding loop. Codebase Wisdom was **not** run. The comparison
+  was done by reading the code. This is a gap against gate ①.
+- **Gate ②.** A domain test was written first and observed failing (module
+  missing), then the implementation. Three local full Qodo reviews:
+  - Round 1: two Mediums, both wording that claimed more than Qodo's data shows.
+  - Round 2: one Medium of the same kind.
+  - Round 3: clean.
+
+  Each fix has a regression test.
+- **Gate ③, failed then passed.** On head `407e2a7`, hosted Qodo reported two
+  Mediums and one Low:
+  - a completed head run that *was* the finding's linked run was called
+    unlinked;
+  - a run ID returned without its details was shown as no link at all;
+  - a domain rule sat in the view.
+
+  `head-evidence.sh` returned FAIL. All three were fixed on `fe3a84d`, and the
+  gate then returned PASS: Qodo reviewed that head with no findings, and the
+  four required checks passed on it.
+- **Gate ④.** The engineer approved in chat. The merge
+  ([#191](https://github.com/felixgeelhaar/ghostline/pull/191), `476fde3`) was
+  bound to the gated head with `--match-head-commit`.
+- **Release.** Tag `v0.2.0-rc.1` was signed on `476fde3`. Release run
+  [46519174823](https://github.com/felixgeelhaar/ghostline/actions/runs/46519174823)
+  built digest `sha256:73fc73fb…d1b7`. Provenance and SBOM verified, and the
+  deploy PR is [#192](https://github.com/felixgeelhaar/ghostline/pull/192).
+
+The run exposed these gaps:
+
+1. Gate ① was skipped. The ticket was old and mostly delivered, which is
+   exactly when Wisdom should run first.
+2. #191 merged without a screenshot of its changed UI, which this page requires
+   for a feature delivery. The structured review appears only with a personal
+   Qodo key, which the agent may not enter. Issue #41's credential decision
+   limits that key to a trusted instance, and the public cluster admits any
+   GitHub account. So the screenshot is taken on a local instance running the
+   release-candidate digest, with the engineer entering the key there, and is
+   attached to the release.
+3. The agent's first background poll of `head-evidence.sh` passed its
+   arguments in the wrong order. The script refused with a usage error, so no
+   wrong verdict was reported, but the poll waited without checking anything.
+   A transient GitHub API error later ended another poll with exit code 3. A
+   poll must stop on any exit code other than 2 (INCOMPLETE) and report it.
 
 ## Day 14: the gate as a Qodo workflow
 
@@ -262,6 +345,17 @@ it: #86, which touches a guarded path, and #87, which does not. Neither the
 guard nor the condition has been shown to decide a missing label. Until it is,
 gate ④ ignores the label and relies on gate ③'s SHA-matched review. The diagram
 shows the label as a dotted, advisory branch for that reason.
+
+Later PRs fit the guard explanation, but #87 still does not:
+
+| PR | Touches a guarded path | Final hosted review | "Qodo approved" |
+|---|---|---|---|
+| #186, #190 (deploy pins) | No | Clean | Yes |
+| #188 | Yes: `.github/workflows/monitor.yml`, `.nox/baseline.json` | Clean | No |
+| #189 | Yes: `.github/workflows/*.yml`, `.nox/baseline.json` | Clean | No |
+| #191 | No | Clean on `fe3a84d` (after Mediums on `407e2a7`) | Yes |
+
+The label is still not relied on.
 
 PR Triage listed #85 and #86 as "Needs a reviewer", with merge risk Medium for
 #85 and Low for #86. The label didn't change the next action: both still wait

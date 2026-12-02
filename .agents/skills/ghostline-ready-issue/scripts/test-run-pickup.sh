@@ -130,6 +130,18 @@ stub codex 0 "done"; stub claude 0 "$claude_ok"
 reset; GHOSTLINE_AGENT_RUNNERS="claude codex" run
 [[ "$(calls)" == "claude ran " ]] || fail "runner order ignored: $(calls)"
 
+# The runner reaches the Qodo CLI at its default install path, so the allowlisted bare `qodo` commands resolve.
+stub claude 0 "$claude_ok" 'printf "%s\n" "$PATH" > "'"$tmp"'/claude-path"'
+bare_path="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vx "$HOME/.qodo/bin" | paste -sd: -)"
+reset; PATH="$bare_path" GHOSTLINE_AGENT_RUNNERS=claude run || fail "path run failed: $(cat "$tmp/out")"
+tr ':' '\n' < "$tmp/claude-path" | grep -qx "$HOME/.qodo/bin" || fail "runner PATH lacks ~/.qodo/bin: $(cat "$tmp/claude-path")"
+reset; PATH="$bare_path" QODO_HOME="$tmp/qodo-home" GHOSTLINE_AGENT_RUNNERS=claude run || fail "QODO_HOME run failed: $(cat "$tmp/out")"
+tr ':' '\n' < "$tmp/claude-path" | grep -qx "$tmp/qodo-home/bin" || fail "runner PATH lacks \$QODO_HOME/bin: $(cat "$tmp/claude-path")"
+# A configured install must win over another `qodo` already on PATH.
+mkdir -p "$tmp/other-qodo"
+reset; PATH="$tmp/other-qodo:$bare_path" QODO_HOME="$tmp/qodo-home" GHOSTLINE_AGENT_RUNNERS=claude run || fail "QODO_HOME precedence run failed: $(cat "$tmp/out")"
+[ "$(tr ':' '\n' < "$tmp/claude-path" | grep -nx -e "$tmp/qodo-home/bin" -e "$tmp/other-qodo" | head -1 | cut -d: -f2-)" = "$tmp/qodo-home/bin" ] || fail "\$QODO_HOME/bin does not precede other PATH entries: $(cat "$tmp/claude-path")"
+
 # Claude gets exactly this permission boundary. Change it here deliberately, with review.
 expected_args="-p
 --output-format
@@ -153,6 +165,17 @@ Bash(npx *)
 Bash(warden *)
 Bash(nox *)
 Bash(bash .agents/skills/*)
+Bash(qodo --version)
+Bash(qodo tools --refresh)
+Bash(qodo read whoami *)
+Bash(qodo read tools *)
+Bash(qodo read codebase grep --repo felixgeelhaar/ghostline *)
+Bash(qodo read codebase find --repo felixgeelhaar/ghostline *)
+Bash(qodo read codebase read-file --repo felixgeelhaar/ghostline *)
+Bash(qodo read codebase blame --repo felixgeelhaar/ghostline *)
+Bash(qodo read pull-request similar --repo felixgeelhaar/ghostline *)
+Bash(qodo read pull-request by-file --repo felixgeelhaar/ghostline *)
+Bash(qodo read rules search *)
 Bash(pwd)
 Bash(ls *)
 Bash(mkdir *)
