@@ -1,0 +1,97 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Ghostline factory</title>
+<style>
+:root{--bg:#090b16;--panel:#0d1020;--line:#30344d;--text:#e9edf7;--muted:#8a91a7;--cyan:#00e5ff;--mag:#ff2bd6;--green:#00ffa3;--amber:#ffc857;--red:#ff7188}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,"Inter","Helvetica Neue",Arial,sans-serif;width:1600px}
+.wrap{padding:36px 40px 30px}
+h1{margin:0;font-size:30px;letter-spacing:.02em}
+h1 span{color:var(--cyan)}
+.sub{margin:6px 0 26px;color:var(--muted);font-size:15px}
+.lane{border:1px solid #1f2338;border-radius:14px;padding:18px 18px 16px;background:#0b0e1c;margin-bottom:18px}
+.lane-title{font:600 12px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.14em;color:var(--muted);margin:0 0 14px}
+.row{display:flex;align-items:stretch;gap:0}
+.node{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);padding:11px 12px}
+.node h3{margin:0 0 6px;font-size:15px}
+.node p{margin:0;color:#b9bfd3;font-size:12.5px}
+.node .tool{display:block;margin-top:7px;font:11px ui-monospace,"SF Mono",Menlo,monospace;color:var(--muted)}
+.gate{border-color:var(--cyan);border-width:2px}
+.gate h3{color:var(--cyan)}
+.human{border-color:var(--mag);border-width:2px;background:#170d22}
+.human h3{color:var(--mag)}
+.done{border-color:var(--green);border-width:2px}
+.done h3{color:var(--green)}
+.arrow{flex:0 0 26px;display:flex;align-items:center;justify-content:center;color:var(--cyan);font-size:20px}
+.loops{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.loop{border:1px dashed #5a4a26;border-radius:10px;padding:9px 12px;background:#ffc85708;font-size:12.5px;color:#d9dcea}
+.loop b{color:var(--amber)}
+.loop.stop{border-color:#5a2a36;background:#ff718808}
+.loop.stop b{color:var(--red)}
+.connector{display:flex;justify-content:flex-end;padding:0 70px 0 0;color:var(--green);font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.1em;margin:-6px 0 10px}
+.foot{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:4px}
+.box{border:1px solid #1f2338;border-radius:12px;padding:12px 14px;background:#0b0e1c;font-size:13px;color:#c9cee0}
+.box b{color:var(--text)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:#c9cee0}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:2px solid}
+</style></head>
+<body><div class="wrap">
+<h1>GHOSTLINE <span>SOFTWARE FACTORY</span></h1>
+<p class="sub">How a ticket becomes a reviewed, merged and released change, as the factory runs on 3 Dec 2026. Every check and review names the commit it covered. A pass on an earlier head never counts for the current one.</p>
+
+<div class="lane">
+<p class="lane-title">1 · TICKET → MAIN</p>
+<div class="row">
+  <div class="node"><h3>Ticket</h3><p>A GitHub issue labelled <i>ready-for-agent</i>. The pickup runner takes the oldest one and holds a day lock: one day, one PR.</p><span class="tool">run-pickup.sh · Claude Code</span></div>
+  <div class="arrow">→</div>
+  <div class="node gate"><h3>① Ticket holds?</h3><p>Is it already built? Does it miss a dependency or duplicate work? Each answer is checked against the cited code, and each criterion is mapped to a check.</p><span class="tool">Qodo Codebase Wisdom</span></div>
+  <div class="arrow">→</div>
+  <div class="node"><h3>Build, test first</h3><p>A failing test first, then the smallest change. Domain rules stay out of HTTP and the UI.</p><span class="tool">Claude Code · Go · Vitest</span></div>
+  <div class="arrow">→</div>
+  <div class="node gate"><h3>② Local checks + Qodo</h3><p>Go, frontend and Nox checks, then Qodo reviews the local diff. High and Medium findings are fixed, and every Low is reported.</p><span class="tool">Warden hooks · nox · qodo review</span></div>
+  <div class="arrow">→</div>
+  <div class="node"><h3>Pull request</h3><p>Opened ready for review, not as a draft, so hosted Qodo reviews it.</p><span class="tool">gh pr create</span></div>
+  <div class="arrow">→</div>
+  <div class="node gate"><h3>③ Evidence on the head</h3><p>The branch is up to date. CI, Nox, warden/gate and Qodo's review all cover the exact head SHA. Exit codes: PASS, FAIL or INCOMPLETE.</p><span class="tool">head-evidence.sh · GitHub Actions</span></div>
+  <div class="arrow">→</div>
+  <div class="node human"><h3>④ Engineer approves</h3><p>The engineer decides disputed findings and the merge. The merge is bound to the head that passed.</p><span class="tool">merge --match-head-commit</span></div>
+  <div class="arrow" style="color:var(--green)">→</div>
+  <div class="node done" style="flex:.7"><h3>main</h3><p>Merged. Not yet with users.</p></div>
+</div>
+<div class="loops">
+  <div class="loop"><b>① fails →</b> the agent comments the evidence on the issue, then removes <i>ready-for-agent</i>. The engineer revises the ticket and requeues it.</div>
+  <div class="loop"><b>② or ③ fails →</b> back to Build with a test that fails first. A reported finding is never rerun to green, and a false positive needs an engineer-approved baseline.</div>
+  <div class="loop stop"><b>Stop rule →</b> if the same finding survives one focused repair, a check can't pass, or the evidence can't settle it, the agent stops and the engineer decides.</div>
+</div>
+</div>
+
+<div class="connector">main ↓ release path</div>
+
+<div class="lane">
+<p class="lane-title">2 · MAIN → USERS</p>
+<div class="row">
+  <div class="node human"><h3>Signed tag</h3><p>An SSH-signed <i>v*</i> tag on a commit already on main. The engineer approves the version.</p><span class="tool">git tag -s</span></div>
+  <div class="arrow">→</div>
+  <div class="node gate"><h3>Build image</h3><p>Reruns the Go and frontend checks and builds amd64 and arm64. It never overwrites a published version.</p><span class="tool">release.yml</span></div>
+  <div class="arrow">→</div>
+  <div class="node gate"><h3>Attest</h3><p>Build provenance and an SPDX SBOM, both verified for the exact digest.</p><span class="tool">gh attestation verify</span></div>
+  <div class="arrow">→</div>
+  <div class="node human"><h3>Deploy PR</h3><p>Pins the tag and the digest. It passes gate ③ like any PR, and the engineer merges it (gate ④).</p><span class="tool">.rollops · kubernetes manifest</span></div>
+  <div class="arrow">→</div>
+  <div class="node gate"><h3>Rollout</h3><p>The pod runs the pinned digest, /api/health answers, and the footer names the release.</p><span class="tool">rollopsd · kubectl</span></div>
+  <div class="arrow">→</div>
+  <div class="node gate"><h3>Evidence</h3><p>Screenshots of the running candidate. Credentialed views are captured on a local instance of the same digest.</p><span class="tool">AGENTS.md rule 6</span></div>
+  <div class="arrow">→</div>
+  <div class="node human"><h3>Publish</h3><p>The notes say only what the evidence shows. The engineer publishes.</p><span class="tool">GitHub release</span></div>
+  <div class="arrow" style="color:var(--green)">→</div>
+  <div class="node done" style="flex:.8"><h3>Users</h3><p>A synthetic monitor checks the sign-in journey on a schedule.</p><span class="tool">monitor.yml</span></div>
+</div>
+</div>
+
+<div class="foot">
+  <div class="box"><b>Last full run:</b> ticket #41 → PR #191 → v0.2.0-rc.1. At the evidence step, the live Qodo review failed against Qodo's current response format, so rc.1 was never published. The fix, #196, shipped as v0.2.0-rc.2. The rc.2 screenshots exposed two display bugs, which #199 fixed.<br><b>Known gaps:</b> rollopsd image automation is in an error state (#193), so deploy PRs are written by hand. The gate script reports INCOMPLETE when Qodo lists findings under “Action required” (#195).</div>
+  <div class="box"><b>Legend</b>
+    <div class="legend"><span><i class="sw" style="border-color:var(--cyan)"></i>automated gate or check</span><span><i class="sw" style="border-color:var(--mag);background:#170d22"></i>engineer decides</span><span><i class="sw" style="border-color:var(--line)"></i>agent step</span><span><i class="sw" style="border-color:var(--green)"></i>outcome</span><span><i class="sw" style="border-color:var(--amber);border-style:dashed"></i>loop or stop</span></div>
+    <p style="margin:10px 0 0;color:#9aa1b7;font-size:12px">Qodo is reviewer feedback, not an independent correctness guarantee. Ghostline itself only reads evidence: it never approves or merges.</p>
+  </div>
+</div>
+</div></body></html>
