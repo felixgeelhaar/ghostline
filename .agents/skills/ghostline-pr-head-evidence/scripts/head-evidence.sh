@@ -64,16 +64,22 @@ badge_groups() {
        | if .depth == 0 and ($tag | test("^<img\\b")) then
            ([$tag | capture("\\s+alt\\s*=\\s*(?:\"(?<double>[^\"]*)\"|\u0027(?<single>[^\u0027]*)\u0027)") | (.double // .single)] | first // "") as $badge
            | finish | .severity = ({"action required":"high", "remediation recommended":"medium", "informational":"low"}[$badge])
-           | .count = 0 | .empty = false | .unknown = false
+           | .count = 0 | .empty = false | .unknown = false | .image_seen = true
          elif $tag | test("^<details\\b") then
            .depth += 1 | if .depth == 1 then .has_finding = false else . end
          elif $tag | test("^</details\\s*>") then
-           if .depth == 1 and .severity != null and (.has_finding | not) then .unknown = true else . end
+           if .depth == 1 and (.has_finding | not) then
+             if .severity != null then .unknown = true
+             elif .image_seen then .groups += [{count: -1}] else . end
+           else . end
            | .depth = ([0, .depth - 1] | max)
-         elif .depth == 1 and ($tag | test("^<summary\\b"))
-             and ($tag | gsub("<[^>]*>"; " ") | test("^\\s*[0-9]+\\.")) then
-           if .severity == null then .groups += [{count: -1}]
-           elif .has_finding then .unknown = true else .count += 1 | .has_finding = true end
+         elif .depth == 1 and ($tag | test("^<summary\\b")) then
+           ($tag | gsub("<[^>]*>"; " ")) as $title
+           | if ($title | test("^\\s*[0-9]+\\.")) then
+               if .severity == null then .groups += [{count: -1}] | .has_finding = true
+               elif .has_finding then .unknown = true else .count += 1 | .has_finding = true end
+             elif .severity == null and ($title | test("^\\s*view\\s+.+\\(\\s*[0-9]+\\s*\\)\\s*$")) then .has_finding = true
+             else . end
          elif .severity != null and .depth == 0 and ($tag | test("^[\\s_*]*nice, no open findings for this group[\\s_*]*$")) then
            .empty = true
          else . end)

@@ -194,7 +194,7 @@ func qodoBadgeGroups(root *html.Node) ([]domain.QodoSeverityGroup, map[*html.Nod
 	badges := make(map[*html.Node]qodoBadge)
 	var badge qodoBadge
 	var count int
-	var empty, unknown bool
+	var empty, unknown, imageSeen bool
 	finish := func() {
 		if badge.severity == "" {
 			return
@@ -210,18 +210,25 @@ func qodoBadgeGroups(root *html.Node) ([]domain.QodoSeverityGroup, map[*html.Nod
 		case node.Type == html.ElementNode && node.Data == "img":
 			finish()
 			badge, count, empty, unknown = qodoStandaloneBadge(node), 0, false, false
+			imageSeen = true
 		case node.Type == html.ElementNode && node.Data == "details":
 			summary := findNode(node, func(child *html.Node) bool {
 				return child.Parent == node && child.Type == html.ElementNode && child.Data == "summary"
 			})
-			if summary != nil && qodoFindingHeadingText.MatchString(nodeText(summary)) {
-				if badge.severity == "" {
+			title := ""
+			if summary != nil {
+				title = nodeText(summary)
+			}
+			numbered := qodoFindingHeadingText.MatchString(title)
+			switch {
+			case badge.severity == "":
+				if numbered || imageSeen && !qodoFindingGroupCount.MatchString(title) {
 					groups = append(groups, domain.QodoSeverityGroup{Count: -1})
-				} else {
-					count++
-					badges[summary] = badge
 				}
-			} else {
+			case numbered:
+				count++
+				badges[summary] = badge
+			default:
 				unknown = true
 			}
 			return // Nested details and images belong to this finding or legacy group.
