@@ -158,7 +158,8 @@ pinned, rollopsd v0.34.14 looks for a stable tag on that candidate's exact
 digest before it compares versions. Ghostline publishes the final image under
 a different digest. No automated deploy PR opened for v0.1.0
 ([#193](https://github.com/felixgeelhaar/ghostline/issues/193)). The operator
-pinned the final image in [#190](https://github.com/felixgeelhaar/ghostline/pull/190).
+pinned the final image in [#190](https://github.com/felixgeelhaar/ghostline/pull/190),
+and the archived rollopsd log then recorded `ghostline=current(v0.1.0)`.
 See [cluster deployment](cluster-deployment.md#why-deploy-prs-are-written-by-hand)
 for the revision-linked diagnosis.
 

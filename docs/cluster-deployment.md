@@ -33,18 +33,19 @@ In [#193](https://github.com/felixgeelhaar/ghostline/issues/193), the digest
 `sha256:23c73eb007ee68384639bb30ec274e16f472f8117bec1cb14171ca4c0fa288bd`
 is the v0.1.0-rc.13 image index pinned in
 [#186](https://github.com/felixgeelhaar/ghostline/pull/186). The error prints
-the digest from the configuration being reconciled, so that entry describes
-an rc.13 configuration. The reported 72-hour log window on 2026-12-01 includes
-both #186, merged at 12:52 UTC on 2026-11-29, and the hand-written
-[#190](https://github.com/felixgeelhaar/ghostline/pull/190), which pinned a
-different v0.1.0 digest at 08:32 UTC on 2026-11-30. The current pod at the time
-of the report already used the final digest. The historical investigation in
-#193 remains open. It needs a timestamp and loaded Git revision from the same
-reconcile to establish whether rollopsd evaluated rc.13 after loading #190.
+the digest from the configuration being reconciled. The issue's 72-hour log
+window included the rc.13 pin and the later hand-written final deploy.
 
-On 2026-12-03, the daemon logged the same error against the v0.2.0-rc.2 index
-(`sha256:ff23d74ba553…`), which matched the current Git pin and the live
-Deployment's configured image.
+| Time (UTC) | Source | Observed |
+|---|---|---|
+| 2026-11-30 08:31:30 | Archived rollopsd log | Last `no semver tag for digest` entry naming `sha256:23c73eb007ee` in the archive through December 1 |
+| 2026-11-30 08:32:27 | GitHub [#190](https://github.com/felixgeelhaar/ghostline/pull/190), merge `da282da07b5f` | The Git pin changed to the v0.1.0 index `sha256:1ebf5064…` |
+| 2026-11-30 08:33:59 | Archived rollopsd log | Image policy reported `ghostline=current(v0.1.0)` |
+| 2026-12-01 06:57:48 and 20:15:11 | Archived rollopsd log and GitHub [#192](https://github.com/felixgeelhaar/ghostline/pull/192), [#198](https://github.com/felixgeelhaar/ghostline/pull/198) | The resolver error resumed on the next candidate pins, v0.2.0-rc.1 (`sha256:73fc73fb4765…`) and v0.2.0-rc.2 (`sha256:ff23d74ba553…`) |
+
+Log source is Loki, `{namespace="rollops-system",app="rollopsd"}` filtered
+to `image automation ghostline`, from 2026-11-29 11:00 through 2026-12-02
+00:00 UTC. In those records the rc.13 message belongs to the old pin.
 
 ## One-time setup
 
