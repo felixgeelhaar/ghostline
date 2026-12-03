@@ -38,13 +38,13 @@ an rc.13 configuration. The reported 72-hour log window on 2026-12-01 includes
 both #186, merged at 12:52 UTC on 2026-11-29, and the hand-written
 [#190](https://github.com/felixgeelhaar/ghostline/pull/190), which pinned a
 different v0.1.0 digest at 08:32 UTC on 2026-11-30. The current pod at the time
-of the report already used the final digest. The issue did not record timestamps
-or a loaded Git revision for the rc.13 log entries, so it leaves open whether
-the daemon still evaluated rc.13 after loading #190. On 2026-12-03, the
-daemon logged the same error against the v0.2.0-rc.2 index
+of the report already used the final digest. The historical investigation in
+#193 remains open. It needs a timestamp and loaded Git revision from the same
+reconcile to establish whether rollopsd evaluated rc.13 after loading #190.
+
+On 2026-12-03, the daemon logged the same error against the v0.2.0-rc.2 index
 (`sha256:ff23d74ba553…`), which matched the current Git pin and the live
 Deployment's configured image.
-
 
 ## One-time setup
 

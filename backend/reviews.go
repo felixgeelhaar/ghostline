@@ -226,7 +226,12 @@ func qodoBadgeGroups(root *html.Node) ([]domain.QodoSeverityGroup, map[*html.Nod
 }
 
 func qodoStandaloneBadge(node *html.Node) qodoBadge {
-	if node.Type != html.ElementNode || node.Data != "img" {
+	if node.Type == html.ElementNode && node.Data == "p" {
+		node = findNode(node, func(child *html.Node) bool {
+			return child.Type == html.ElementNode && child.Data == "img"
+		})
+	}
+	if node == nil || node.Type != html.ElementNode || node.Data != "img" {
 		return qodoBadge{}
 	}
 	switch strings.ToLower(attribute(node, "alt")) {
