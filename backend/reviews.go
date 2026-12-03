@@ -72,13 +72,12 @@ type githubIssueComment struct {
 }
 
 var (
-	qodoCommitMarker        = regexp.MustCompile(`(?i)<!--\s*(https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/commit/([0-9a-f]{40}))\s*-->`)
-	qodoFindingOrdinal      = regexp.MustCompile(`^\s*\d+\.\s*`)
-	qodoFindingHeadingText  = regexp.MustCompile(`^\s*\d+\.`)
-	qodoNonzeroFindingGroup = regexp.MustCompile(`(?i)^view\s+.+\(\s*[1-9]\d*\s*\)$`)
-	qodoFindingGroupCount   = regexp.MustCompile(`(?i)^view\s+.+\(\s*(\d+)\s*\)$`)
-	qodoSeverityGroup       = regexp.MustCompile(`(?i)^view\s+(.+?)\s*\(\s*(\d+)\s*\)$`)
-	qodoFindingTally        = regexp.MustCompile(`(?i)(bugs|rule violations|requirement gaps)\s*\(\s*(\d+)\s*\)`)
+	qodoCommitMarker       = regexp.MustCompile(`(?i)<!--\s*(https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/commit/([0-9a-f]{40}))\s*-->`)
+	qodoFindingOrdinal     = regexp.MustCompile(`^\s*\d+\.\s*`)
+	qodoFindingHeadingText = regexp.MustCompile(`^\s*\d+\.`)
+	qodoFindingGroupCount  = regexp.MustCompile(`(?i)^view\s+.+\(\s*(\d+)\s*\)$`)
+	qodoSeverityGroup      = regexp.MustCompile(`(?i)^view\s+(.+?)\s*\(\s*(\d+)\s*\)$`)
+	qodoFindingTally       = regexp.MustCompile(`(?i)(bugs|rule violations|requirement gaps)\s*\(\s*(\d+)\s*\)`)
 )
 
 // parseQodoReviews extracts Qodo reviews from issue comments. A review's commit
@@ -119,9 +118,13 @@ func parseQodoReviews(comments []githubIssueComment, repo domain.RepositoryIdent
 			review.Kind = "summary"
 			review.Summary = qodoSummaryText(heading)
 		case "Code Review by Qodo":
-			review.Findings, review.UnparsedFindingCount = qodoFindings(doc, comment.ID, comment.HTMLURL)
-			review.severityCounts = domain.ReadQodoSeverityCounts(qodoReviewCountFacts(doc))
-			if len(review.Findings) == 0 && qodoReportsNoOpenFindings(nodeText(doc)) && !qodoHasNonzeroFindingGroup(doc) {
+			groups, badges := qodoBadgeGroups(doc)
+			review.Findings, review.UnparsedFindingCount = qodoFindings(doc, badges, comment.ID, comment.HTMLURL)
+			facts := qodoReviewCountFacts(doc)
+			facts.Groups = append(facts.Groups, groups...)
+			review.severityCounts = domain.ReadQodoSeverityCounts(facts)
+			counts := review.severityCounts
+			if len(review.Findings) == 0 && counts.Readable && facts.StatesNoOpenFindings && counts.High+counts.Medium+counts.Low == 0 {
 				review.Kind = "no_open_findings"
 			} else {
 				review.Kind = "findings"
@@ -166,6 +169,78 @@ func qodoReviewCountFacts(root *html.Node) domain.QodoReviewCounts {
 	return facts
 }
 
+type qodoBadge struct {
+	severity, actionLevel string
+}
+
+// qodoBadgeGroups reads severity counts and individual finding labels from the
+// format where a standalone image precedes the group's numbered details blocks.
+func qodoBadgeGroups(root *html.Node) ([]domain.QodoSeverityGroup, map[*html.Node]qodoBadge) {
+	body := findNode(root, func(node *html.Node) bool {
+		return node.Type == html.ElementNode && node.Data == "body"
+	})
+	if body == nil {
+		return nil, nil
+	}
+
+	var groups []domain.QodoSeverityGroup
+	badges := make(map[*html.Node]qodoBadge)
+	var badge qodoBadge
+	var count int
+	var empty, unknown bool
+	finish := func() {
+		if badge.severity == "" {
+			return
+		}
+		if unknown || count == 0 && !empty || count > 0 && empty {
+			count = -1
+		}
+		groups = append(groups, domain.QodoSeverityGroup{Severity: badge.severity, Count: count})
+	}
+	for node := body.FirstChild; node != nil; node = node.NextSibling {
+		if next := qodoStandaloneBadge(node); next.severity != "" {
+			finish()
+			badge, count, empty, unknown = next, 0, false, false
+			continue
+		}
+		if badge.severity == "" {
+			continue
+		}
+		switch {
+		case node.Type == html.ElementNode && node.Data == "details":
+			summary := findNode(node, func(child *html.Node) bool {
+				return child.Parent == node && child.Type == html.ElementNode && child.Data == "summary"
+			})
+			if summary != nil && qodoFindingHeadingText.MatchString(nodeText(summary)) {
+				count++
+				badges[summary] = badge
+			} else {
+				unknown = true
+			}
+		case node.Type == html.TextNode || node.Type == html.ElementNode && node.Data == "p":
+			empty = empty || strings.EqualFold(strings.Trim(nodeText(node), "_* "), "Nice, no open findings for this group")
+		}
+	}
+	finish()
+	return groups, badges
+}
+
+func qodoStandaloneBadge(node *html.Node) qodoBadge {
+	if node.Type != html.ElementNode || node.Data != "img" {
+		return qodoBadge{}
+	}
+	switch strings.ToLower(attribute(node, "alt")) {
+	case "action required":
+		return qodoBadge{severity: "High", actionLevel: "Action required"}
+	case "remediation recommended":
+		return qodoBadge{severity: "Medium", actionLevel: "Remediation recommended"}
+	case "informational":
+		return qodoBadge{severity: "Low", actionLevel: "Informational"}
+	default:
+		return qodoBadge{}
+	}
+}
+
 // statedCount converts a count matched as digits; -1 marks one too large to read.
 func statedCount(digits string) int {
 	count, err := strconv.Atoi(digits)
@@ -173,12 +248,6 @@ func statedCount(digits string) int {
 		return -1
 	}
 	return count
-}
-
-func qodoHasNonzeroFindingGroup(root *html.Node) bool {
-	return findNode(root, func(node *html.Node) bool {
-		return node.Type == html.ElementNode && node.Data == "summary" && qodoNonzeroFindingGroup.MatchString(nodeText(node))
-	}) != nil
 }
 
 func qodoReportsNoOpenFindings(value string) bool {
@@ -246,7 +315,7 @@ func isQodoDivider(node *html.Node) bool {
 	return strings.Contains(alt, "grey divider") || strings.Contains(src, "light-grey-line")
 }
 
-func qodoFindings(root *html.Node, commentID int64, sourceURL string) ([]qodoFinding, int) {
+func qodoFindings(root *html.Node, badges map[*html.Node]qodoBadge, commentID int64, sourceURL string) ([]qodoFinding, int) {
 	findings := make([]qodoFinding, 0)
 	unparsed := 0
 	expected := 0
@@ -263,6 +332,9 @@ func qodoFindings(root *html.Node, commentID int64, sourceURL string) ([]qodoFin
 			if qodoFindingHeadingText.MatchString(text) {
 				ordinal++
 				if finding := qodoFindingFromSummary(node, commentID, ordinal, sourceURL); finding.Title != "" {
+					if badge, ok := badges[node]; ok {
+						finding.Severity, finding.ActionLevel = badge.severity, badge.actionLevel
+					}
 					findings = append(findings, finding)
 				} else {
 					unparsed++

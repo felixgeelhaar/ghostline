@@ -49,6 +49,38 @@ api() {
   printf '%s' "$out"
 }
 
+# Read the badge format from the original markup before the legacy counter
+# strips tags. Only numbered summaries of top-level details count as findings.
+badge_groups() {
+  jq -c '
+    def finish:
+      if .severity == null then .
+      else .groups += [{severity: .severity, count:
+        (if .unknown or (.empty == (.count > 0)) then -1 else .count end)}]
+      end;
+    reduce (. | scan("<!--.*?-->|<summary\\b[^>]*>.*?</summary\\s*>|<[^>]*>|[^<]+"; "is")) as $token
+      ({groups: [], depth: 0, severity: null};
+       ($token | ascii_downcase) as $tag
+       | if .depth == 0 and ($tag | test("^<img\\b")) then
+           ([$tag | capture("alt\\s*=\\s*\"(?<label>action required|remediation recommended|informational)\"").label] | first) as $badge
+           | if $badge == null then .
+             else finish | .severity = ({"action required":"high", "remediation recommended":"medium", "informational":"low"}[$badge])
+               | .count = 0 | .empty = false | .unknown = false
+             end
+         elif $tag | test("^<details\\b") then
+           .depth += 1 | if .depth == 1 then .has_finding = false else . end
+         elif $tag | test("^</details\\s*>") then
+           if .depth == 1 and .severity != null and (.has_finding | not) then .unknown = true else . end
+           | .depth = ([0, .depth - 1] | max)
+         elif .severity != null and .depth == 1 and ($tag | test("^<summary\\b"))
+             and ($tag | gsub("<[^>]*>"; " ") | test("^\\s*[0-9]+\\.")) then
+           if .has_finding then .unknown = true else .count += 1 | .has_finding = true end
+         elif .severity != null and .depth == 0 and ($tag | test("^[\\s_*]*nice, no open findings for this group[\\s_*]*$")) then
+           .empty = true
+         else . end)
+    | finish | .groups'
+}
+
 # ghostline_verdict prints Ghostline's verdict and exits with its status, or returns 1
 # when Ghostline is not reachable or needs a sign-in, so the gh checks run instead.
 ghostline_verdict() {
@@ -148,6 +180,7 @@ else
   reviewed="$(jq -r --arg re "$marker_re" '[.body | scan($re; "i") | .[0] | ascii_downcase] | unique | join(",")' <<<"$review")"
   if [[ "$reviewed" == "$head" ]]; then
     echo "qodo review: covers head (comment updated $(jq -r '.updated_at' <<<"$review"))"
+    groups="$(jq '.body' <<<"$review" | badge_groups)"
     body="$(jq -r '.body' <<<"$review" | sed 's/<[^>]*>/ /g')"
     count() { { grep -oiE "View $1 \([[:space:]]*[0-9]+[[:space:]]*\)" <<<"$body" || true; } | { grep -oE '[0-9]+' || true; } | awk '{s+=$1} END {print s+0}'; }
     high="$(count high)"; medium="$(count medium)"; low="$(count low)"
@@ -155,10 +188,17 @@ else
     all_groups="$(count '[a-z]+')"
     unknown_groups=$((all_groups - high - medium - low))
     nonzero_tallies="$({ grep -oiE '(Bugs|Rule violations|Requirement gaps)[[:space:]]*\([[:space:]]*[0-9]+[[:space:]]*\)' <<<"$body" || true; } | { grep -oE '[0-9]+' || true; } | awk '{s+=$1} END {print s+0}')"
-    if (( unknown_groups > 0 || nonzero_tallies > 0 )) || { (( high + medium + low == 0 )) && ! grep -qiE 'no open findings for this group|no issues found' <<<"$body"; }; then
+    if (( unknown_groups > 0 || nonzero_tallies > 0 )) ||
+      jq -e 'any(.[]; .count < 0)' <<<"$groups" >/dev/null ||
+      { (( high + medium + low == 0 )) && [[ "$groups" == "[]" ]] && ! grep -qiE 'no open findings for this group|no issues found' <<<"$body"; }; then
       echo "findings: unknown"
-      incomplete+=("could not read finding counts from the Qodo review; read it manually")
+      incomplete+=("could not read finding counts from the Qodo review (unrecognized finding format or missing counts); read it manually")
     else
+      totals="$(jq -r --argjson high "$high" --argjson medium "$medium" --argjson low "$low" '
+        reduce .[] as $group ({high: $high, medium: $medium, low: $low};
+          .[$group.severity] += $group.count) | [.high, .medium, .low] | @tsv
+      ' <<<"$groups")"
+      read -r high medium low <<<"$totals"
       low_note=""
       if (( low > 0 )); then low_note=" (report to the engineer)"; fi
       echo "findings: high=$high medium=$medium low=$low$low_note"
@@ -203,7 +243,7 @@ while IFS= read -r requirement; do
     if length == 0 then {kind: "none"} else
     last as $latest | (.[:-1] | map(select(.status == "completed") | (.conclusion // ""))) as $earlier
     | ($latest.status == "completed") as $done | ($latest.conclusion // "") as $lc
-    | ([$earlier[] | select(no_result)] | length) + (if $done and ($lc | no_result) then 1 else 0 end) as $no_result
+    | (([$earlier[] | select(no_result)] | length) + (if $done and ($lc | no_result) then 1 else 0 end)) as $no_result
     | (if $done then (if $lc == "" then "no conclusion" else $lc end) else $latest.status end) as $shown
     | if $done and ($lc | reported) then {kind: "fail", shown: $shown, reason: "\($c): \($lc)"}
       elif ([$earlier[] | select(reported)] | first) != null then

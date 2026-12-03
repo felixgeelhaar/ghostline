@@ -1,0 +1,50 @@
+{
+  "source": "https://github.com/felixgeelhaar/ghostline/issues/195 (Action required heading and numbered summary from Qodo comment edit history for PR #194, reviewed commit 670313456205703b83ca8ac3cb08ea8431e62fa2; unrelated finding details omitted)",
+  "cases": [
+    {
+      "name": "action-required",
+      "markup": "<br/>\n\n<img src=\"https://img.shields.io/badge/High-634FD1?style=flat-square\" height=\"20px\" alt=\"Action required\">\n\n<details>\n<summary>  1.  One rejected ticket stalls the ready queue <code>🐞 Bug</code></summary>\n<br/>\n> <details>\n><summary>Description</summary>\n></details>\n</details>\n\n<br/>\n",
+      "verdict": "fail",
+      "counts": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "badge-clean",
+      "markup": "<img src=\"https://img.shields.io/badge/High-634FD1?style=flat-square\" height=\"20px\" alt=\"Action required\">\n\n_Nice, no open findings for this group_\n\n<br/>\n\n<img src=\"https://img.shields.io/badge/Medium-634FD1?style=flat-square\" height=\"20px\" alt=\"Remediation recommended\">\n\n_Nice, no open findings for this group_\n\n<br/>\n\n<img src=\"https://img.shields.io/badge/Low-634FD1?style=flat-square\" height=\"20px\" alt=\"Informational\">\n\n_Nice, no open findings for this group_\n\n<br/>\n\n",
+      "verdict": "pass",
+      "counts": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "badge-low-only",
+      "markup": "<img src=\"https://img.shields.io/badge/High-634FD1?style=flat-square\" height=\"20px\" alt=\"Action required\">\n\n_Nice, no open findings for this group_\n\n<br/>\n\n<img src=\"https://img.shields.io/badge/Medium-634FD1?style=flat-square\" height=\"20px\" alt=\"Remediation recommended\">\n\n_Nice, no open findings for this group_\n\n<br/>\n\n<img src=\"https://img.shields.io/badge/Low-634FD1?style=flat-square\" height=\"20px\" alt=\"Informational\">\n\n<details>\n<summary>  1.  One rejected ticket stalls the ready queue <code>🐞 Bug</code></summary>\n<br/>\n> <details>\n><summary>Description</summary>\n></details>\n</details>\n\n<br/>\n",
+      "verdict": "pass",
+      "counts": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "badge-unknown-details",
+      "markup": "<img src=\"https://img.shields.io/badge/High-634FD1?style=flat-square\" height=\"20px\" alt=\"Action required\">\n<details><summary>Unexpected format</summary></details>\n<img src=\"https://img.shields.io/badge/Medium-634FD1?style=flat-square\" height=\"20px\" alt=\"Remediation recommended\">\n\n_Nice, no open findings for this group_\n\n<br/>\n\n",
+      "verdict": "incomplete"
+    },
+    {
+      "name": "badge-missing-details",
+      "markup": "<img src=\"https://img.shields.io/badge/High-634FD1?style=flat-square\" height=\"20px\" alt=\"Action required\">\n<p>Unexpected format</p>\n<img src=\"https://img.shields.io/badge/Medium-634FD1?style=flat-square\" height=\"20px\" alt=\"Remediation recommended\">\n\n_Nice, no open findings for this group_\n\n<br/>\n\n",
+      "verdict": "incomplete"
+    },
+    {
+      "name": "skipped-review",
+      "markup": "<code>Bugs (0)</code><h3>No findings to report</h3>\n\n> Qodo did not complete this review.",
+      "verdict": "incomplete"
+    }
+  ]
+}

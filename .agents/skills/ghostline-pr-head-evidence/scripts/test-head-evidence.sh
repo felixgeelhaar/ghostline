@@ -103,6 +103,20 @@ expect medium-finding 1 FAIL "medium=1"
 make_case low-only 0 "$(review_body "$head_sha" '<details><summary>View low (2)</summary></details>')" success success
 expect low-only 0 PASS "low=2 (report to the engineer)"
 
+# The Go readiness endpoint runs these same review-format cases.
+while IFS= read -r review_case; do
+  name="$(jq -r '.name' <<<"$review_case")"
+  markup="$(jq -r '.markup' <<<"$review_case")"
+  verdict="$(jq -r '.verdict' <<<"$review_case")"
+  finding_counts="$(jq -r 'if .counts then "high=\(.counts[0]) medium=\(.counts[1]) low=\(.counts[2])" else "unrecognized finding format" end' <<<"$review_case")"
+  make_case "$name" 0 "$(review_body "$head_sha" "$markup")" success success
+  case "$verdict" in
+    pass) expect "$name" 0 PASS "$finding_counts" ;;
+    fail) expect "$name" 1 FAIL "$finding_counts" ;;
+    incomplete) expect "$name" 2 INCOMPLETE "$finding_counts" ;;
+  esac
+done < <(jq -c '.cases[]' "$script_dir/../../../../testdata/qodo-review-cases.json")
+
 make_case missing-warden 0 "$(review_body "$head_sha" "$clean_groups")" success ""
 expect missing-warden 2 INCOMPLETE "warden/gate: missing on head"
 

@@ -8,7 +8,7 @@ The general production rules in [hosted-deployment.md](hosted-deployment.md) app
 
 | Concern | Setting |
 |---|---|
-| Image | A release digest, such as `ghcr.io/felixgeelhaar/ghostline:v0.1.0-rc.1@sha256:1bde…`. rollopsd opens a pull request for each newer release (`imagePolicy: minor`, `writeback: pull-request`) that rewrites the tracked `image:` line in `.rollops/deploy-ghostline.yaml`, and a person merges it. rollops skips pre-release tags such as `v0.1.0-rc.2`, so a release candidate is deployed by a hand-written pull request that sets the tag and its digest in both manifests; rollopsd still logs `no semver tag for digest` on each reconcile with v0.1.0 pinned, and its image automation for ghostline is in an `error` state. The digest it names, `sha256:23c73eb007ee68384639bb30ec274e16f472f8117bec1cb14171ca4c0fa288bd`, is the v0.1.0-rc.13 index pinned by #186, which carries only a pre-release tag; why rollopsd still evaluates it with v0.1.0 pinned is not yet known. No deploy PR was opened for v0.1.0, so final releases are also deployed by a hand-written pull request until [#193](https://github.com/felixgeelhaar/ghostline/issues/193) is resolved. rollopsd renders that image over the manifest's. The break-glass copy can lag, so after a break-glass apply, set the tracked image: `kubectl -n ghostline set image deployment/ghostline ghostline=<tracked image>`. |
+| Image | Both release candidates and final releases use a hand-written deployment PR. Pin the verified release tag and digest in `.rollops/deploy-ghostline.yaml` and `deploy/kubernetes/ghostline.yaml`. The top-level RolloutConfig image is what rollopsd deploys. After a break-glass apply, set the running image to the tracked reference with `kubectl -n ghostline set image deployment/ghostline ghostline=<tracked image>`. |
 | Instances | `replicas: 1` with a `Recreate` rollout. Sessions, OAuth state and rate windows live in memory, so two pods must never run at once. |
 | Shutdown | `GHOSTLINE_SHUTDOWN_GRACE=25s` within `terminationGracePeriodSeconds: 30`. |
 | TLS | cert-manager `letsencrypt-prod`; HTTP redirects to HTTPS; Traefik adds HSTS and a referrer policy. |
@@ -16,6 +16,35 @@ The general production rules in [hosted-deployment.md](hosted-deployment.md) app
 | Request IDs | Traefik forwards a client's `X-Request-ID` unchanged, so the `edge-headers` middleware removes it and the app generates one. |
 | Resources | Requests 25m CPU and 64 MiB; memory limit 384 MiB. The nodes run at 70–85% memory, so a one-time ResourceQuota and LimitRange also bound the whole namespace. |
 | Security | Non-root user 65532, read-only root filesystem, no capabilities, `RuntimeDefault` seccomp, no service-account token. |
+
+### Why deploy PRs are written by hand
+
+Ghostline's `.rollops/deploy-ghostline.yaml` still configures `mode: minor` and
+`writeback: pull-request`. On rollopsd v0.34.14, the image policy starts from
+the reference in that file. It excludes pre-release tags from stable-version
+selection. If the configured tag is a release candidate and the reference has a
+digest pin, [the resolver](https://github.com/klarlabs-studio/rollops/blob/80fdd760786bb62d683edda03384d48028e32522/internal/reconcile/imageauto.go#L307-L404)
+looks for a stable tag that points to **that same digest** before it can compare
+versions. A candidate digest with no matching stable tag produces
+`no semver tag for digest` and no image PR. The deployment reconciler still
+applies Git's pinned image.
+
+In [#193](https://github.com/felixgeelhaar/ghostline/issues/193), the digest
+`sha256:23c73eb007ee68384639bb30ec274e16f472f8117bec1cb14171ca4c0fa288bd`
+is the v0.1.0-rc.13 image index pinned in
+[#186](https://github.com/felixgeelhaar/ghostline/pull/186). The error prints
+the digest from the configuration being reconciled, so that entry describes
+an rc.13 configuration. The reported 72-hour log window on 2026-12-01 includes
+both #186, merged at 12:52 UTC on 2026-11-29, and the hand-written
+[#190](https://github.com/felixgeelhaar/ghostline/pull/190), which pinned a
+different v0.1.0 digest at 08:32 UTC on 2026-11-30. The current pod at the time
+of the report already used the final digest. The issue did not record timestamps
+or a loaded Git revision for the rc.13 log entries, so it leaves open whether
+the daemon still evaluated rc.13 after loading #190. On 2026-12-03, the
+daemon logged the same error against the v0.2.0-rc.2 index
+(`sha256:ff23d74ba553…`), which matched the current Git pin and the live
+Deployment's configured image.
+
 
 ## One-time setup
 

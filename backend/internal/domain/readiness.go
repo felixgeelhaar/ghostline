@@ -236,7 +236,7 @@ func evaluateQodoReview(e ReadinessEvidence, add addReason) *ReadinessFindings {
 		add("qodo", ReadinessIncomplete, review.URL, "The latest Qodo code review covers %s, not the head.", review.CommitSHA[:7])("waiting on Qodo review of %s", head)
 		return nil
 	case !review.CountsReadable:
-		add("qodo", ReadinessIncomplete, review.URL, "Ghostline could not read the finding counts in Qodo's review of the head; read it on GitHub.")("read Qodo's review of %s on GitHub", head)
+		add("qodo", ReadinessIncomplete, review.URL, "Ghostline could not read the finding counts in Qodo's review of the head. The review uses an unrecognized finding format or omits counts; read it on GitHub.")("read Qodo's review of %s on GitHub", head)
 		return nil
 	}
 	findings := &ReadinessFindings{High: review.High, Medium: review.Medium, Low: review.Low}
