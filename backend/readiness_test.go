@@ -217,8 +217,8 @@ func TestReadinessMatchesSharedQodoReviewCases(t *testing.T) {
 	}
 	var fixture struct {
 		Cases []struct {
-			Name, Markup, Verdict string
-			Counts                []int
+			Name, Markup, Verdict, Format string
+			Counts                        []int
 		}
 	}
 	if err := json.Unmarshal(data, &fixture); err != nil {
@@ -247,7 +247,12 @@ func TestReadinessMatchesSharedQodoReviewCases(t *testing.T) {
 				if body.Findings != nil {
 					t.Fatalf("findings = %+v, want unknown", body.Findings)
 				}
-				return
+				for _, reason := range body.Reasons {
+					if reason.Subject == "qodo" && strings.Contains(reason.Message, tc.Format) {
+						return
+					}
+				}
+				t.Fatalf("want Qodo reason naming %q, got %+v", tc.Format, body.Reasons)
 			}
 			if body.Findings == nil || body.Findings.High != tc.Counts[0] || body.Findings.Medium != tc.Counts[1] || body.Findings.Low != tc.Counts[2] {
 				t.Fatalf("findings = %+v, want high/medium/low %v", body.Findings, tc.Counts)

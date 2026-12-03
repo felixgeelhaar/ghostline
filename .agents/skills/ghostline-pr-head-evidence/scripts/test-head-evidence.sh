@@ -108,7 +108,7 @@ while IFS= read -r review_case; do
   name="$(jq -r '.name' <<<"$review_case")"
   markup="$(jq -r '.markup' <<<"$review_case")"
   verdict="$(jq -r '.verdict' <<<"$review_case")"
-  finding_counts="$(jq -r 'if .counts then "high=\(.counts[0]) medium=\(.counts[1]) low=\(.counts[2])" else "unrecognized finding format" end' <<<"$review_case")"
+  finding_counts="$(jq -r 'if .counts then "high=\(.counts[0]) medium=\(.counts[1]) low=\(.counts[2])" else .format end' <<<"$review_case")"
   make_case "$name" 0 "$(review_body "$head_sha" "$markup")" success success
   case "$verdict" in
     pass) expect "$name" 0 PASS "$finding_counts" ;;

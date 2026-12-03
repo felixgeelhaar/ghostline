@@ -62,19 +62,18 @@ badge_groups() {
       ({groups: [], depth: 0, severity: null};
        ($token | ascii_downcase) as $tag
        | if .depth == 0 and ($tag | test("^<img\\b")) then
-           ([$tag | capture("alt\\s*=\\s*\"(?<label>action required|remediation recommended|informational)\"").label] | first) as $badge
-           | if $badge == null then .
-             else finish | .severity = ({"action required":"high", "remediation recommended":"medium", "informational":"low"}[$badge])
-               | .count = 0 | .empty = false | .unknown = false
-             end
+           ([$tag | capture("\\s+alt\\s*=\\s*(?:\"(?<double>[^\"]*)\"|\u0027(?<single>[^\u0027]*)\u0027)") | (.double // .single)] | first // "") as $badge
+           | finish | .severity = ({"action required":"high", "remediation recommended":"medium", "informational":"low"}[$badge])
+           | .count = 0 | .empty = false | .unknown = false
          elif $tag | test("^<details\\b") then
            .depth += 1 | if .depth == 1 then .has_finding = false else . end
          elif $tag | test("^</details\\s*>") then
            if .depth == 1 and .severity != null and (.has_finding | not) then .unknown = true else . end
            | .depth = ([0, .depth - 1] | max)
-         elif .severity != null and .depth == 1 and ($tag | test("^<summary\\b"))
+         elif .depth == 1 and ($tag | test("^<summary\\b"))
              and ($tag | gsub("<[^>]*>"; " ") | test("^\\s*[0-9]+\\.")) then
-           if .has_finding then .unknown = true else .count += 1 | .has_finding = true end
+           if .severity == null then .groups += [{count: -1}]
+           elif .has_finding then .unknown = true else .count += 1 | .has_finding = true end
          elif .severity != null and .depth == 0 and ($tag | test("^[\\s_*]*nice, no open findings for this group[\\s_*]*$")) then
            .empty = true
          else . end)
@@ -188,11 +187,19 @@ else
     all_groups="$(count '[a-z]+')"
     unknown_groups=$((all_groups - high - medium - low))
     nonzero_tallies="$({ grep -oiE '(Bugs|Rule violations|Requirement gaps)[[:space:]]*\([[:space:]]*[0-9]+[[:space:]]*\)' <<<"$body" || true; } | { grep -oE '[0-9]+' || true; } | awk '{s+=$1} END {print s+0}')"
-    if (( unknown_groups > 0 || nonzero_tallies > 0 )) ||
-      jq -e 'any(.[]; .count < 0)' <<<"$groups" >/dev/null ||
-      { (( high + medium + low == 0 )) && [[ "$groups" == "[]" ]] && ! grep -qiE 'no open findings for this group|no issues found' <<<"$body"; }; then
+    format_problem=""
+    if jq -e 'any(.[]; .count < 0)' <<<"$groups" >/dev/null; then
+      format_problem="severity badges and numbered details"
+    elif (( unknown_groups > 0 )); then
+      format_problem="View severity (N) group headings"
+    elif (( nonzero_tallies > 0 )); then
+      format_problem="summary tallies without severity counts"
+    elif (( high + medium + low == 0 )) && [[ "$groups" == "[]" ]] && ! grep -qiE 'no open findings for this group|no issues found' <<<"$body"; then
+      format_problem="unrecognized finding format or missing counts"
+    fi
+    if [[ -n "$format_problem" ]]; then
       echo "findings: unknown"
-      incomplete+=("could not read finding counts from the Qodo review (unrecognized finding format or missing counts); read it manually")
+      incomplete+=("could not read finding counts from the Qodo review ($format_problem); read it manually")
     else
       totals="$(jq -r --argjson high "$high" --argjson medium "$medium" --argjson low "$low" '
         reduce .[] as $group ({high: $high, medium: $medium, low: $low};

@@ -13,9 +13,21 @@
     },
     {
       "name": "wrapped-high-after-low",
-      "markup": "<img alt=\"Informational\">\n<details><summary>1. A low finding</summary></details>\n<p><img alt=\"Action required\"></p>\n<details><summary>1. A high finding</summary></details>\n",
+      "markup": "<img alt=\"Informational\">\n<details><summary>1. A low finding</summary></details>\n<div><p><img alt=\"Action required\"></p></div>\n<details><summary>1. A high finding</summary></details>\n",
       "verdict": "fail",
       "counts": [1, 0, 1]
+    },
+    {
+      "name": "single-quoted-high-after-low",
+      "markup": "<img alt=\"Informational\">\n<details><summary>1. A low finding</summary></details>\n<img alt='Action required'>\n<details><summary>1. A high finding</summary></details>\n",
+      "verdict": "fail",
+      "counts": [1, 0, 1]
+    },
+    {
+      "name": "unknown-badge-after-low",
+      "markup": "<img alt=\"Informational\">\n<details><summary>1. A low finding</summary></details>\n<img alt=\"Unrecognized severity\">\n<details><summary>1. An unclassified finding</summary></details>\n",
+      "verdict": "incomplete",
+      "format": "severity badges and numbered details"
     },
     {
       "name": "badge-clean",
@@ -40,17 +52,20 @@
     {
       "name": "badge-unknown-details",
       "markup": "<img src=\"https://img.shields.io/badge/High-634FD1?style=flat-square\" height=\"20px\" alt=\"Action required\">\n<details><summary>Unexpected format</summary></details>\n<img src=\"https://img.shields.io/badge/Medium-634FD1?style=flat-square\" height=\"20px\" alt=\"Remediation recommended\">\n\n_Nice, no open findings for this group_\n\n<br/>\n\n",
-      "verdict": "incomplete"
+      "verdict": "incomplete",
+      "format": "severity badges and numbered details"
     },
     {
       "name": "badge-missing-details",
       "markup": "<img src=\"https://img.shields.io/badge/High-634FD1?style=flat-square\" height=\"20px\" alt=\"Action required\">\n<p>Unexpected format</p>\n<img src=\"https://img.shields.io/badge/Medium-634FD1?style=flat-square\" height=\"20px\" alt=\"Remediation recommended\">\n\n_Nice, no open findings for this group_\n\n<br/>\n\n",
-      "verdict": "incomplete"
+      "verdict": "incomplete",
+      "format": "severity badges and numbered details"
     },
     {
       "name": "skipped-review",
       "markup": "<code>Bugs (0)</code><h3>No findings to report</h3>\n\n> Qodo did not complete this review.",
-      "verdict": "incomplete"
+      "verdict": "incomplete",
+      "format": "unrecognized finding format"
     }
   ]
 }

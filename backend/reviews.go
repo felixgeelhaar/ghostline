@@ -45,6 +45,7 @@ type qodoReview struct {
 	updatedAt time.Time
 	// severityCounts are attributed by the domain rules from the review's stated counts.
 	severityCounts domain.QodoSeverityCounts
+	countsFormat   string
 }
 
 type qodoFinding struct {
@@ -121,6 +122,12 @@ func parseQodoReviews(comments []githubIssueComment, repo domain.RepositoryIdent
 			groups, badges := qodoBadgeGroups(doc)
 			review.Findings, review.UnparsedFindingCount = qodoFindings(doc, badges, comment.ID, comment.HTMLURL)
 			facts := qodoReviewCountFacts(doc)
+			for _, group := range groups {
+				if group.Count < 0 {
+					review.countsFormat = "severity badges and numbered details"
+					break
+				}
+			}
 			facts.Groups = append(facts.Groups, groups...)
 			review.severityCounts = domain.ReadQodoSeverityCounts(facts)
 			counts := review.severityCounts
@@ -197,43 +204,40 @@ func qodoBadgeGroups(root *html.Node) ([]domain.QodoSeverityGroup, map[*html.Nod
 		}
 		groups = append(groups, domain.QodoSeverityGroup{Severity: badge.severity, Count: count})
 	}
-	for node := body.FirstChild; node != nil; node = node.NextSibling {
-		if next := qodoStandaloneBadge(node); next.severity != "" {
-			finish()
-			badge, count, empty, unknown = next, 0, false, false
-			continue
-		}
-		if badge.severity == "" {
-			continue
-		}
+	var walk func(*html.Node)
+	walk = func(node *html.Node) {
 		switch {
+		case node.Type == html.ElementNode && node.Data == "img":
+			finish()
+			badge, count, empty, unknown = qodoStandaloneBadge(node), 0, false, false
 		case node.Type == html.ElementNode && node.Data == "details":
 			summary := findNode(node, func(child *html.Node) bool {
 				return child.Parent == node && child.Type == html.ElementNode && child.Data == "summary"
 			})
 			if summary != nil && qodoFindingHeadingText.MatchString(nodeText(summary)) {
-				count++
-				badges[summary] = badge
+				if badge.severity == "" {
+					groups = append(groups, domain.QodoSeverityGroup{Count: -1})
+				} else {
+					count++
+					badges[summary] = badge
+				}
 			} else {
 				unknown = true
 			}
-		case node.Type == html.TextNode || node.Type == html.ElementNode && node.Data == "p":
+			return // Nested details and images belong to this finding or legacy group.
+		case node.Type == html.TextNode:
 			empty = empty || strings.EqualFold(strings.Trim(nodeText(node), "_* "), "Nice, no open findings for this group")
 		}
+		for child := node.FirstChild; child != nil; child = child.NextSibling {
+			walk(child)
+		}
 	}
+	walk(body)
 	finish()
 	return groups, badges
 }
 
 func qodoStandaloneBadge(node *html.Node) qodoBadge {
-	if node.Type == html.ElementNode && node.Data == "p" {
-		node = findNode(node, func(child *html.Node) bool {
-			return child.Type == html.ElementNode && child.Data == "img"
-		})
-	}
-	if node == nil || node.Type != html.ElementNode || node.Data != "img" {
-		return qodoBadge{}
-	}
 	switch strings.ToLower(attribute(node, "alt")) {
 	case "action required":
 		return qodoBadge{severity: "High", actionLevel: "Action required"}
