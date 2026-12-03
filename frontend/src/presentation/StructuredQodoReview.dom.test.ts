@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createApp, nextTick } from 'vue'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
 import StructuredQodoReview from './StructuredQodoReview.vue'
 import type { QodoStructuredReview } from '../domain/qodoReviewSession'
 
@@ -403,6 +405,60 @@ describe('structured Qodo review presentation', () => {
     await nextTick()
 
     expect(host.textContent).toContain('CITATION METADATA · {"line":19,"symbol":"applyReplay"}')
+  })
+
+  it('separates a citation source type from its source and sizes evidence like the surrounding finding', async () => {
+    // Vitest runs from the frontend package directory; load the real stylesheet.
+    const style = document.createElement('style')
+    style.textContent = readFileSync(join(process.cwd(), 'src/presentation/style.css'), 'utf8')
+    document.head.append(style)
+    onTestFinished(() => style.remove())
+    host = document.createElement('div')
+    document.body.append(host)
+    app = createApp(StructuredQodoReview, {
+      review: {
+        ...review,
+        reviewSession: { status: 'completed', commitSha: currentSha },
+        findings: [{
+          id: 'finding-citation', title: 'Guard replay', status: 'open', gitSha: currentSha, description: 'Replay is unguarded.',
+          evidence: { explanation: 'The handler applies the request twice.', citations: [{ sourceType: 'pr_branch_file', source: 'backend/replay.go[19-21]', text: 'apply(request)' }] },
+        }],
+      },
+      pullRequestUrl: 'https://github.com/acme/payments/pull/42',
+      headSha: currentSha,
+    })
+    app.mount(host)
+    await nextTick()
+
+    const evidence = host.querySelector<HTMLElement>('.qodo-finding-evidence')
+    expect(evidence?.querySelector('li')?.textContent).toContain('pr_branch_file · backend/replay.go[19-21]')
+    const description = host.querySelector<HTMLElement>('.finding-description')
+    const explanation = evidence?.querySelector<HTMLElement>('p')
+    expect(description && explanation).toBeTruthy()
+    expect(getComputedStyle(explanation!).fontSize).toBe(getComputedStyle(description!).fontSize)
+    const quote = evidence?.querySelector<HTMLElement>('blockquote')
+    expect(getComputedStyle(quote!).whiteSpace).toBe('pre-wrap')
+  })
+
+  it('shows no source separator when Qodo returns a citation without a source', async () => {
+    host = document.createElement('div')
+    document.body.append(host)
+    app = createApp(StructuredQodoReview, {
+      review: {
+        ...review,
+        reviewSession: { status: 'completed', commitSha: currentSha },
+        findings: [{
+          id: 'finding-no-source', title: 'Guard replay', status: 'open', gitSha: currentSha,
+          evidence: { citations: [{ sourceType: 'pr_branch_file', context: 'inside the replay handler' }] },
+        }],
+      },
+      pullRequestUrl: 'https://github.com/acme/payments/pull/42',
+      headSha: currentSha,
+    })
+    app.mount(host)
+    await nextTick()
+
+    expect(host.querySelector('.qodo-finding-evidence li')?.textContent?.trim()).toBe('pr_branch_file · inside the replay handler')
   })
 
   it('renders the code excerpt Qodo attached to a finding', async () => {
