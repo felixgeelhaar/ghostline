@@ -5,6 +5,13 @@ implementation and evidence collection; engineers own ambiguous findings,
 stalled work, and the merge decision. A check or review only describes the
 revision it inspected.
 
+![The Ghostline factory on 3 Dec 2026. Lane 1, ticket to main: ticket, ① ticket holds (Qodo Codebase Wisdom), build test first, ② local checks and Qodo, pull request, ③ evidence on the head, ④ engineer approves, main. Lane 2, main to users: signed tag, build image, attest, deploy PR, rollout, evidence, publish, users. Loops: a failed gate goes back to build; the stop rule hands the decision to the engineer.](assets/factory-overview.png)
+
+*The whole path at a glance, including the release stage described in
+[After `main`](#after-main-release-and-deploy). The source is
+[factory-overview.html](assets/factory-overview.html); to regenerate the image, render it at 1600×915 CSS pixels
+and a device scale factor of 2. The diagram below shows the gates and their failure paths.*
+
 ```mermaid
 %%{init: {"theme": "base", "flowchart": {"curve": "basis", "nodeSpacing": 34, "rankSpacing": 42, "padding": 16, "wrappingWidth": 420}, "themeVariables": {"fontSize": "14px", "lineColor": "#8a91a7", "edgeLabelBackground": "#111525", "textColor": "#e9edf7"}}}%%
 flowchart TB
