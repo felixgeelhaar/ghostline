@@ -4,9 +4,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/felixgeelhaar/ghostline/backend/internal/domain"
 )
 
 const readinessHead = "cccccccccccccccccccccccccccccccccccccccc"
@@ -204,6 +207,57 @@ func TestReadinessFailsOnAMediumQodoFindingGroup(t *testing.T) {
 	code, body := postReadiness(t, &readinessGitHub{qodoComments: qodoCommentsJSON(t, review)})
 	if code != http.StatusOK || body.Verdict != "fail" || body.Findings == nil || body.Findings.Medium != 1 {
 		t.Fatalf("got %d %q findings %+v, want fail with medium=1", code, body.Verdict, body.Findings)
+	}
+}
+
+func TestReadinessMatchesSharedQodoReviewCases(t *testing.T) {
+	data, err := os.ReadFile("../testdata/qodo-review-cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture struct {
+		Cases []struct {
+			Name, Markup, Verdict, Format string
+			Counts                        []int
+		}
+	}
+	if err := json.Unmarshal(data, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range fixture.Cases {
+		t.Run(tc.Name, func(t *testing.T) {
+			review := "<h3>Code Review by Qodo</h3>" + tc.Markup + "<!-- https://github.com/acme/app/commit/" + readinessHead + " -->"
+			code, body := postReadiness(t, &readinessGitHub{qodoComments: qodoCommentsJSON(t, review)})
+			if code != http.StatusOK || string(body.Verdict) != tc.Verdict {
+				t.Fatalf("got %d %q, want 200 %s", code, body.Verdict, tc.Verdict)
+			}
+			if tc.Name == "action-required" {
+				reviews, _ := parseQodoReviews([]githubIssueComment{{
+					Body: review, User: githubUser{Login: "qodo-code-review[bot]"},
+				}}, domain.RepositoryIdentity{Owner: "acme", Name: "app"})
+				if len(reviews) != 1 || len(reviews[0].Findings) != 1 {
+					t.Fatalf("want one finding from the Action required badge, got %+v", reviews)
+				}
+				finding := reviews[0].Findings[0]
+				if finding.Severity != "High" || finding.ActionLevel != "Action required" {
+					t.Fatalf("finding did not inherit the standalone badge: %+v", finding)
+				}
+			}
+			if tc.Counts == nil {
+				if body.Findings != nil {
+					t.Fatalf("findings = %+v, want unknown", body.Findings)
+				}
+				for _, reason := range body.Reasons {
+					if reason.Subject == "qodo" && strings.Contains(reason.Message, tc.Format) {
+						return
+					}
+				}
+				t.Fatalf("want Qodo reason naming %q, got %+v", tc.Format, body.Reasons)
+			}
+			if body.Findings == nil || body.Findings.High != tc.Counts[0] || body.Findings.Medium != tc.Counts[1] || body.Findings.Low != tc.Counts[2] {
+				t.Fatalf("findings = %+v, want high/medium/low %v", body.Findings, tc.Counts)
+			}
+		})
 	}
 }
 

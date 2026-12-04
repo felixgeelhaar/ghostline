@@ -14,6 +14,7 @@ type QodoReviewCandidate struct {
 	Medium         int
 	Low            int
 	CountsReadable bool
+	CountsFormat   string
 }
 
 // SelectQodoReviewEvidence picks the most recently updated Qodo code review. Qodo edits
@@ -36,5 +37,5 @@ func SelectQodoReviewEvidence(reviews []QodoReviewCandidate, head string) (*Qodo
 	if latest == nil {
 		return nil, summaryNamesHead
 	}
-	return &QodoReviewEvidence{CommitSHA: latest.CommitSHA, URL: latest.URL, High: latest.High, Medium: latest.Medium, Low: latest.Low, CountsReadable: latest.CountsReadable}, summaryNamesHead
+	return &QodoReviewEvidence{CommitSHA: latest.CommitSHA, URL: latest.URL, High: latest.High, Medium: latest.Medium, Low: latest.Low, CountsReadable: latest.CountsReadable, CountsFormat: latest.CountsFormat}, summaryNamesHead
 }

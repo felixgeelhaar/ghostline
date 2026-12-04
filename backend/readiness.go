@@ -444,7 +444,7 @@ func qodoReviewCandidates(reviews []qodoReview) []domain.QodoReviewCandidate {
 	candidates := make([]domain.QodoReviewCandidate, 0, len(reviews))
 	for _, review := range reviews {
 		counts := review.severityCounts
-		candidates = append(candidates, domain.QodoReviewCandidate{CommentID: review.ID, Summary: review.Kind == "summary", CommitSHA: review.CommitSHA, URL: review.URL, UpdatedAt: review.updatedAt, High: counts.High, Medium: counts.Medium, Low: counts.Low, CountsReadable: counts.Readable})
+		candidates = append(candidates, domain.QodoReviewCandidate{CommentID: review.ID, Summary: review.Kind == "summary", CommitSHA: review.CommitSHA, URL: review.URL, UpdatedAt: review.updatedAt, High: counts.High, Medium: counts.Medium, Low: counts.Low, CountsReadable: counts.Readable, CountsFormat: review.countsFormat})
 	}
 	return candidates
 }

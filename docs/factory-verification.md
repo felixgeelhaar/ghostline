@@ -151,7 +151,7 @@ engineer decides each outward-facing step. The commands are in
 | **Tag** | An SSH-signed `v*` tag on a commit already on `main` | `git tag -v` shows a good signature | Engineer approves the version |
 | **Build** | `release.yml` reruns the Go and frontend checks, builds both platforms, and refuses to overwrite a published version | The run link and the image digest in the draft release | — |
 | **Attest** | Provenance and SPDX SBOM attestations verify against `release.yml` for that digest | Both `gh attestation verify` commands pass on the digest | — |
-| **Deploy PR** | Pins the tag *and* digest in `.rollops/deploy-ghostline.yaml` and `deploy/kubernetes/ghostline.yaml`; passes gate ③ like any PR | Gate ③ output on the PR head | Engineer merges (gate ④) |
+| **Deploy PR** | A hand-written PR for both final releases and release candidates pins the tag *and* digest in `.rollops/deploy-ghostline.yaml` and `deploy/kubernetes/ghostline.yaml`; passes gate ③ like any PR | Gate ③ output on the PR head | Engineer merges (gate ④) |
 | **Rollout** | The running pod's image is the pinned digest; `/api/health` answers; the footer names the release | Pod `imageID`, health response, screenshot | — |
 | **Evidence** | Screenshots of the running candidate (AGENTS.md rule 6), including each feature delivered since the last release. A view that needs a personal credential, such as a Qodo key, is captured on a trusted local instance running the same digest, never on the public cluster, which admits any GitHub account | Images attached to the draft release, each naming the instance and digest | — |
 | **Publish** | Notes describe only what the evidence shows | The draft release | Engineer publishes |
@@ -160,14 +160,15 @@ After a rollout, the synthetic monitor checks the signed-out journey on a
 schedule ([synthetic monitoring](synthetic-monitoring.md)). Sessions are held
 in memory, so every rollout signs users out; the notes say so.
 
-**Known gap:** rollopsd is meant to open the deploy PR for a final release.
-It did not for v0.1.0: its image automation for ghostline is in an `error`
-state ([#193](https://github.com/felixgeelhaar/ghostline/issues/193)). The
-digest it reports, `sha256:23c73eb0…88bd`, is the v0.1.0-rc.13 index that #186
-pinned, which has only a pre-release tag. Why rollopsd still evaluates it after
-#190 pinned v0.1.0 is not yet known. Until
-that is resolved, every deploy PR is written by hand, as release candidates
-already were.
+The release operator writes every deploy PR by hand. With a release candidate
+pinned, rollopsd v0.34.14 looks for a stable tag on that candidate's exact
+digest before it compares versions. Ghostline publishes the final image under
+a different digest. No automated deploy PR opened for v0.1.0
+([#193](https://github.com/felixgeelhaar/ghostline/issues/193)). The operator
+pinned the final image in [#190](https://github.com/felixgeelhaar/ghostline/pull/190),
+and the archived rollopsd log then recorded `ghostline=current(v0.1.0)`.
+See [cluster deployment](cluster-deployment.md#why-deploy-prs-are-written-by-hand)
+for the revision-linked diagnosis.
 
 The repository's current commands and Warden gate are listed in
 [`AGENTS.md`](../AGENTS.md). For every release, capture the actual release
