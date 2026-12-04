@@ -1,12 +1,15 @@
 # The frontend build output is static, and Go cross-compiles, so both build stages run on
 # the build machine's platform; only the scratch runtime differs per target platform.
-FROM --platform=$BUILDPLATFORM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS frontend-build
+FROM --platform=$BUILDPLATFORM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS frontend-build
 WORKDIR /src/frontend
-# The pinned Node trixie image still ships libzstd 1.5.7+dfsg-1 and shadow 1:4.17.4-2;
-# trixie-security fixes them in +deb13u1 (DSA-6657-1, DSA-6661-1). Upgrade them here and
-# fail the build if a fixed version is not installed.
+# Upgrade the Debian packages before installing frontend dependencies. Debian's
+# DSA-6682-1 fixes the system OpenSSL libraries; Node bundles its own OpenSSL.
+# DSA-6657-1 and DSA-6661-1 fix libzstd and shadow, respectively.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends --only-upgrade libzstd1 login.defs passwd \
+ && apt-get install -y --no-install-recommends --only-upgrade \
+      libssl3t64 libzstd1 login.defs openssl-provider-legacy passwd \
+ && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libssl3t64)" ge 3.5.10-1~deb13u1 \
+ && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' openssl-provider-legacy)" ge 3.5.10-1~deb13u1 \
  && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libzstd1)" ge 1.5.7+dfsg-1+deb13u1 \
  && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' passwd)" ge 1:4.17.4-2+deb13u1 \
  && rm -rf /var/lib/apt/lists/*
@@ -18,17 +21,22 @@ COPY --chown=65532:65532 frontend/ ./
 ARG GHOSTLINE_VERSION=dev
 RUN VITE_GHOSTLINE_VERSION=$GHOSTLINE_VERSION npm run build
 
-FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS backend-build
+FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS backend-build
 ARG TARGETOS TARGETARCH
 WORKDIR /src
-# Trixie's Go image ships fixed zlib and OpenSSL (+deb13u1), which no golang Alpine digest
-# does (issues #58, #78). Like the Node stage it still ships libzstd 1.5.7+dfsg-1 and
-# shadow 1:4.17.4-2; trixie-security fixes them in +deb13u1 (DSA-6657-1, DSA-6661-1).
-# Upgrade them here and fail the build if a fixed version is not installed.
+# Upgrade Debian packages before downloading Go modules. DSA-6682-1 fixes
+# OpenSSL, DSA-6679-1 fixes Mercurial, and DSA-6657-1 and DSA-6661-1 fix
+# libzstd and shadow, respectively.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends --only-upgrade libzstd1 login.defs passwd \
+ && apt-get install -y --no-install-recommends --only-upgrade \
+      libssl3t64 libzstd1 login.defs mercurial mercurial-common openssl openssl-provider-legacy passwd \
+ && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libssl3t64)" ge 3.5.10-1~deb13u1 \
+ && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' openssl)" ge 3.5.10-1~deb13u1 \
+ && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' openssl-provider-legacy)" ge 3.5.10-1~deb13u1 \
  && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libzstd1)" ge 1.5.7+dfsg-1+deb13u1 \
  && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' passwd)" ge 1:4.17.4-2+deb13u1 \
+ && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' mercurial)" ge 7.0.1-2+deb13u2 \
+ && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' mercurial-common)" ge 7.0.1-2+deb13u2 \
  && rm -rf /var/lib/apt/lists/*
 COPY --chown=65532:65532 go.mod go.sum ./
 RUN go mod download

@@ -1,8 +1,8 @@
 # Temporary Nox release exception
 
-**Approved:** 2026-11-13 (amended 2026-11-17, 2026-11-24 and 2026-11-30)
-**Review by:** 2026-12-15 for the Node OpenSSL entries and the trixie libzstd/shadow entries (see the 2026-11-30 amendment)
-**Tracked follow-up:** [Issue #45](https://github.com/felixgeelhaar/ghostline/issues/45) (Node OpenSSL), [issue #187](https://github.com/felixgeelhaar/ghostline/issues/187) (trixie libzstd/shadow)
+**Approved:** 2026-11-13 (amended 2026-11-17, 2026-11-24, 2026-11-30 and 2026-12-04)
+**Review by:** 2026-12-15 for the Node OpenSSL and trixie OpenSSL/libzstd/shadow entries
+**Tracked follow-up:** [#45](https://github.com/felixgeelhaar/ghostline/issues/45) and [#204](https://github.com/felixgeelhaar/ghostline/issues/204) (Node OpenSSL), [#187](https://github.com/felixgeelhaar/ghostline/issues/187) (trixie libzstd/shadow)
 
 ## Accepted interim risk
 
@@ -83,16 +83,120 @@ The maintainer decided on 2026-11-30:
 
 After this change, a tracked `nox` 1.70.0 scan reports no medium, high or critical finding outside the baseline.
 
+## Amendment: 2026-12-04, Node OpenSSL DANE advisory
+
+The [Nox scan of `ff78c63`](https://github.com/felixgeelhaar/ghostline/actions/runs/47268297644)
+reports CVE-2026-84786 as High against the OpenSSL 3.5.9 bundled in the
+pinned Node 26.13.1 image used by `frontend/Dockerfile`. The
+[OpenSSL advisory](https://openssl-library.org/news/secadv/20261124.txt)
+rates it Low and describes a crash in DANE-enabled TLS clients.
+Inspection of [Node v26.13.1 source](https://github.com/nodejs/node/tree/v26.13.1/src)
+found no calls enabling OpenSSL DANE in the TLS implementation. Node's
+DNS code can resolve TLSA records independently of TLS verification.
+Node 26.14.0, 24.23.0 and 22.23.5 still bundle OpenSSL 3.5.9 according
+to the [Node release index](https://nodejs.org/dist/index.json).
+
+On 2026-12-04 the maintainer approved a temporary exception for the single
+fingerprint `6742cb9b8708faad03f4e4a5dde39de717c85c1fa4c0067de16c2bc1c9a1cae2`
+in [#204](https://github.com/felixgeelhaar/ghostline/issues/204), with review due
+by **2026-12-15**. The version in the base image is still affected. Remove the
+entry when the pinned Node runtime ships OpenSSL 3.5.10 or later.
+
+## Amendment: 2026-12-04, Debian and bundled Node OpenSSL
+
+The maintainer approved the eight exact findings below, with review due by
+**2026-12-15**. A tracked Nox 1.70.0 scan of the staged OpenSSL upgrade before
+this amendment (tree `00d6781da14203f3a95c770686773f1962a2dd64`, based on
+`ff78c63`) reported all eight as High.
+
+| Dockerfile | Advisory | Fingerprint |
+|---|---|---|
+| `Dockerfile` | `DEBIAN-CVE-2026-107493` | `30c5ada29a6101c354e5d74f3aa9369560349118c95f444f9bbbd77129631b05` |
+| `Dockerfile` | `DEBIAN-CVE-2026-88823` | `56813bc79c8c0ce917c233905bffa6a9a31fc408778b615ad7357e5868c344ae` |
+| `Dockerfile.dev` | `DEBIAN-CVE-2026-107493` | `950378a5fd232a8e25ba9f3100a2e120d2b2b1cc81d650b21874f4a08165d2ab` |
+| `Dockerfile.dev` | `DEBIAN-CVE-2026-88823` | `beb5fc95cb65655b6da893a5e061ed66be6195cb82acd69cb7eb913fb4e562fc` |
+| `frontend/Dockerfile` | `CVE-2026-107493` | `39bb315f3a66f7e2f790cc1c56a18bc47eb85176851e680d202283735aed43ea` |
+| `frontend/Dockerfile` | `CVE-2026-107496` | `b737ba674d4404d348af333d8e2d1a6575b3ae2acc11e7db42d94e1657e221f1` |
+| `frontend/Dockerfile` | `DEBIAN-CVE-2026-107493` | `3fabcd50fe3724ae9ad7e8250a57fa7ac8516ce26b3c7c195cfb41fd7531b08b` |
+| `frontend/Dockerfile` | `DEBIAN-CVE-2026-88823` | `2212b2e15c45bd43b45c3953d04d287dfc35734b158ad3e1dc40083b0680184a` |
+
+Debian's [DSA-6682-1](https://security-tracker.debian.org/tracker/CVE-2026-107493) fixes
+six findings across the pinned base images. All four ARM64 build and
+development stages installed `3.5.10-1~deb13u1` or later for the Debian
+OpenSSL packages. Nox inventories the `FROM` digest. Remove each of the six
+Debian entries when the pinned base contains the fix and a fresh scan clears it.
+
+The two bundled Node findings still apply to OpenSSL 3.5.9. OpenSSL rates
+both Low and describes conditions involving a caller-supplied stack in the
+PEM loader or an attacker-selected recipient certificate in CMS encryption.
+Inspection of the pinned Node source found no calls to the affected APIs in
+its TLS and crypto code. The final production image contains neither Node nor
+OpenSSL. Remove the two entries once the pinned Node runtime bundles the
+fix and a fresh scan clears them. See the [OpenSSL 3.5 advisories](https://openssl-library.org/news/vulnerabilities-3.5/).
+
+## Amendment: 2026-12-04, additional Debian findings and base refresh
+
+The maintainer approved these six additional Debian findings through the
+same **2026-12-15** review date. They appeared in the tracked Mercurial patch
+scan. The package check in each build stage requires the version that Debian
+lists as fixed for both advisories. The Node-bundled CVE-2026-84786 exception
+in #204 is a separate fingerprint.
+
+| Dockerfile | Advisory | Fingerprint |
+|---|---|---|
+| `Dockerfile` | `DEBIAN-CVE-2026-124709` | `20cba9c88a6ba3e830387631bf7adcdd8c1cf406cddee8ddcd9edcdcfb1cd0e4` |
+| `Dockerfile` | `DEBIAN-CVE-2026-84786` | `1a4c9b093d0f09e46622d8f661f3b6ebeac4f735354ffb84c0eb933569a6dd14` |
+| `Dockerfile.dev` | `DEBIAN-CVE-2026-124709` | `6e72f81c82849262826539c43df7b31470a5663c40640711c0bce4b0f6d807c4` |
+| `Dockerfile.dev` | `DEBIAN-CVE-2026-84786` | `9c00847e912d208d66c5df39b23bde729e02562ffd95fc63da032f7329508f8a` |
+| `frontend/Dockerfile` | `DEBIAN-CVE-2026-124709` | `2a50a8173b983474d460067958bf5d5378c259209bcb085fe2088b2416cb1b09` |
+| `frontend/Dockerfile` | `DEBIAN-CVE-2026-84786` | `4f167538a42b9caec063f71b0ce2eb8444ca1ed792afe771d847248b446b4312` |
+
+On December 4 the Dockerfiles switched to the current Go 1.27.4 trixie
+and Node 26.14.0 trixie-slim digests. Both base lines still ship Debian
+OpenSSL `3.5.9-1~deb13u1`. Debian's security repository provides the fix
+that the builds install. Node 26.14.0 still reports bundled OpenSSL 3.5.9.
+Check the [Node security releases announced for December 9](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)
+for the bundled fix. The announcement does not name its OpenSSL version.
+
+## Amendment: 2026-12-04, hosted Debian OpenSSL findings
+
+The maintainer approved the 15 exact High findings below, with review due by
+**2026-12-15**. The [hosted Nox scan](https://github.com/felixgeelhaar/ghostline/actions/runs/47299472347)
+of `35357a8bb3464cbb655ec1172b091ebb5337220f` in [PR #205](https://github.com/felixgeelhaar/ghostline/pull/205)
+reports Debian OpenSSL `3.5.9-1~deb13u1` in the pinned base images.
+Each build installs and verifies `3.5.10-1~deb13u1` or later before
+installing dependencies. [DSA-6682-1](https://security-tracker.debian.org/tracker/DSA-6682-1)
+covers all five advisories. Remove these entries once the pinned base
+images ship the fix and a fresh tracked Nox scan clears the findings.
+
+| Advisory | Dockerfile | Fingerprint |
+|---|---|---|
+| `DEBIAN-CVE-2026-107494` | `Dockerfile` | `877b818b8ce254d0f5f0a54ff14585a619aa483daf473244c0e951356c9c886e` |
+| `DEBIAN-CVE-2026-107494` | `Dockerfile.dev` | `e83a895ef6adbf98172598063f21e7deda025e6c5713450ad6f26ea1ba348752` |
+| `DEBIAN-CVE-2026-107494` | `frontend/Dockerfile` | `d2895a97b0386ef50ebbe1df1849b151cdecf19792f58f3c8555a4af0b5c04b7` |
+| `DEBIAN-CVE-2026-107496` | `Dockerfile` | `b02b6d0e2fd634c0ae849f1aca53d0a73ac89f5607e375cf9627b966362d1901` |
+| `DEBIAN-CVE-2026-107496` | `Dockerfile.dev` | `54e31da73f133f8442136398e2cf381710f849141664d02c4eed4f2d2fb5be75` |
+| `DEBIAN-CVE-2026-107496` | `frontend/Dockerfile` | `636202bb6d916e5b51a8c7d5c173cbf1b8160ba0ef723d56077fcd180cdeb98f` |
+| `DEBIAN-CVE-2026-121482` | `Dockerfile` | `9bacb4cc6ae10de9e717f6c08f177d5d52ce82c1276d69157d0222279699aa9b` |
+| `DEBIAN-CVE-2026-121482` | `Dockerfile.dev` | `3e4857ebb0306de127a8d6a27f696750ddd654378c58b744520ecc26534c27e3` |
+| `DEBIAN-CVE-2026-121482` | `frontend/Dockerfile` | `829e8da7b6073c2b21cd3ba32b8271a7b904c8a637dfd46baa15fafb30cc2ee1` |
+| `DEBIAN-CVE-2026-95691` | `Dockerfile` | `241a86d99a8143ce20d6de035580959ab12d6ef014b6403cefecf5cc68a88e68` |
+| `DEBIAN-CVE-2026-95691` | `Dockerfile.dev` | `cde0cacaa260893b4800633897b0429e7851c97ff92a363306f2b6a04b3a2445` |
+| `DEBIAN-CVE-2026-95691` | `frontend/Dockerfile` | `2d9115f150cb84b59c184b9a39d5fe78942c2a5db46c4bae1c609c1ff8175166` |
+| `DEBIAN-CVE-2026-95692` | `Dockerfile` | `bd072c9fa10e6cf153788764dc2b76858d5c7e0a91f3c276d6fe92c4046c96f5` |
+| `DEBIAN-CVE-2026-95692` | `Dockerfile.dev` | `24967b2702c65a27b2da3cd2e3a70849a02b429ea4ee565fde5a20149346148f` |
+| `DEBIAN-CVE-2026-95692` | `frontend/Dockerfile` | `d60dd6bc4cfdb2ca509b02de9a091d6e4ed24e53f163fa12b837089ddbef6942` |
+
 ## Exception boundary
 
-The original four OpenSSL fingerprints and the three added on 2026-11-17 are baselined in `.nox/baseline.json`; the OpenSSL entries, with the three added on 2026-11-24, are renewed through 2026-12-15. Nox baselines do not expire automatically. The maintainer must review this record and issue #45 by the review date, remove the nine Node OpenSSL baseline entries as soon as a supported runtime with OpenSSL 3.5.10 or later is available, and seek a new explicit decision before extending the exception. OpenSSL findings in the production builder are not baselined.
+The twelve Node OpenSSL entries are baselined in `.nox/baseline.json` through 2026-12-15. Nox baselines do not expire automatically. The maintainer must review this record and issues #45 and #204 by the review date, remove the Node OpenSSL entries as soon as a supported runtime with OpenSSL 3.5.10 or later is available, and seek a new explicit decision before extending the exception. The entries apply to `frontend/Dockerfile`.
 
-The exception does not cover findings other than the nine OpenSSL entries and the 12 trixie libzstd/shadow entries (2026-11-30 amendment); the former Alpine zlib and OpenSSL entries were removed on 2026-11-29 (see that amendment). Keep Nox and Warden enabled and preserve the scan output with the release evidence.
+This exception covers the twelve Node OpenSSL entries plus the 27 trixie OpenSSL entries (2026-12-04) and the 12 trixie libzstd/shadow entries (2026-11-30). Keep Nox and Warden enabled and preserve the scan output with the release evidence.
 
 ## Exit criteria
 
 - A frontend-compatible, supported Node runtime includes OpenSSL 3.5.10 or later, or no longer includes the affected bundled OpenSSL.
 - The image digest is pinned and verified.
-- A fresh tracked Nox scan no longer reports the nine OpenSSL advisories.
-- The nine OpenSSL entries are removed from `.nox/baseline.json`.
+- A fresh tracked Nox scan no longer reports the twelve bundled Node OpenSSL advisories.
+- The twelve bundled Node OpenSSL entries are removed from `.nox/baseline.json`.
 - For picomatch: **met on 2026-11-30.** The advisory was withdrawn, so no patched release is needed. A tracked Nox 1.70.0 scan and `npm audit` no longer report it, and its baseline entry is removed (see the 2026-11-30 amendment).
