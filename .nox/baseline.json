@@ -424,6 +424,126 @@
       "severity": "high",
       "reason": "Maintainer approved DEBIAN-CVE-2026-84786 on 2026-12-04; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
       "created_at": "2026-12-04T08:36:10Z"
+    },
+    {
+      "fingerprint": "877b818b8ce254d0f5f0a54ff14585a619aa483daf473244c0e951356c9c886e",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-107494 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
+    },
+    {
+      "fingerprint": "e83a895ef6adbf98172598063f21e7deda025e6c5713450ad6f26ea1ba348752",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile.dev",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-107494 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
+    },
+    {
+      "fingerprint": "d2895a97b0386ef50ebbe1df1849b151cdecf19792f58f3c8555a4af0b5c04b7",
+      "rule_id": "VULN-001",
+      "file_path": "frontend/Dockerfile",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-107494 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
+    },
+    {
+      "fingerprint": "b02b6d0e2fd634c0ae849f1aca53d0a73ac89f5607e375cf9627b966362d1901",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-107496 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
+    },
+    {
+      "fingerprint": "54e31da73f133f8442136398e2cf381710f849141664d02c4eed4f2d2fb5be75",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile.dev",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-107496 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
+    },
+    {
+      "fingerprint": "636202bb6d916e5b51a8c7d5c173cbf1b8160ba0ef723d56077fcd180cdeb98f",
+      "rule_id": "VULN-001",
+      "file_path": "frontend/Dockerfile",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-107496 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
+    },
+    {
+      "fingerprint": "9bacb4cc6ae10de9e717f6c08f177d5d52ce82c1276d69157d0222279699aa9b",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-121482 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
+    },
+    {
+      "fingerprint": "3e4857ebb0306de127a8d6a27f696750ddd654378c58b744520ecc26534c27e3",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile.dev",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-121482 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
+    },
+    {
+      "fingerprint": "829e8da7b6073c2b21cd3ba32b8271a7b904c8a637dfd46baa15fafb30cc2ee1",
+      "rule_id": "VULN-001",
+      "file_path": "frontend/Dockerfile",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-121482 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
+    },
+    {
+      "fingerprint": "241a86d99a8143ce20d6de035580959ab12d6ef014b6403cefecf5cc68a88e68",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-95691 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
+    },
+    {
+      "fingerprint": "cde0cacaa260893b4800633897b0429e7851c97ff92a363306f2b6a04b3a2445",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile.dev",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-95691 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
+    },
+    {
+      "fingerprint": "2d9115f150cb84b59c184b9a39d5fe78942c2a5db46c4bae1c609c1ff8175166",
+      "rule_id": "VULN-001",
+      "file_path": "frontend/Dockerfile",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-95691 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
+    },
+    {
+      "fingerprint": "bd072c9fa10e6cf153788764dc2b76858d5c7e0a91f3c276d6fe92c4046c96f5",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-95692 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
+    },
+    {
+      "fingerprint": "24967b2702c65a27b2da3cd2e3a70849a02b429ea4ee565fde5a20149346148f",
+      "rule_id": "VULN-001",
+      "file_path": "Dockerfile.dev",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-95692 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
+    },
+    {
+      "fingerprint": "d60dd6bc4cfdb2ca509b02de9a091d6e4ed24e53f163fa12b837089ddbef6942",
+      "rule_id": "VULN-001",
+      "file_path": "frontend/Dockerfile",
+      "severity": "high",
+      "reason": "Maintainer approved DEBIAN-CVE-2026-95692 from PR #205; review by 2026-12-15. Nox inventories the FROM digest. The built stage installs and requires Debian DSA-6682-1 OpenSSL packages >= 3.5.10-1~deb13u1. Remove after the FROM digest ships the fixed packages and a fresh scan clears the finding.",
+      "created_at": "2026-12-04T08:55:44Z"
     }
   ]
 }
