@@ -12,7 +12,7 @@ spec:
     spec:
       namespace: ghostline
       resource: deployment/ghostline
-      image: ghcr.io/felixgeelhaar/ghostline:v0.2.0-rc.2@sha256:ff23d74ba5532bc49228c70f99a31ae4f2ea390f679401e8e0ab902bc40c7adb
+      image: ghcr.io/felixgeelhaar/ghostline:v0.2.0-rc.3@sha256:1372115ec3a1f3242db9c1fd9fe450c245e06b753a8affa0cf92932a420ae923
       manifest: |
         apiVersion: apps/v1
         kind: Deployment
@@ -43,7 +43,7 @@ spec:
                   type: RuntimeDefault
               containers:
                 - name: ghostline
-                  image: ghcr.io/felixgeelhaar/ghostline:v0.2.0-rc.2@sha256:ff23d74ba5532bc49228c70f99a31ae4f2ea390f679401e8e0ab902bc40c7adb
+                  image: ghcr.io/felixgeelhaar/ghostline:v0.2.0-rc.3@sha256:1372115ec3a1f3242db9c1fd9fe450c245e06b753a8affa0cf92932a420ae923
                   ports:
                     - name: http
                       containerPort: 8080
