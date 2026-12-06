@@ -1,0 +1,6 @@
+{
+  "apiVersion": "rollops.klarlabs.de/v1",
+  "kind": "DesiredRelease",
+  "releaseId": "rel_01a24b09-6740-7790-b281-fd20e5658edc",
+  "strategy": "rolling"
+}
